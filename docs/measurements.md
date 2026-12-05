@@ -19,4 +19,18 @@
 - [ ] **Stage 1B — 40-CU Radeon 8060S WMMA (`bench-vk`):** Record `QKV` / `Out` / `MoE` `TFLOP/s` + `VK_EXT_external_memory_host` zero-copy verification on `gfx1151`.
 - [ ] **Stage 2A — Thread Pool Scaling (`ZIG_XDNA_THREADS = 16 / 24 / 32`):** Lock optimal thread count across 2× 8-core Zen 5 CCDs (`64 MB` L3).
 - [ ] **Stage 2B — 120W 2-Way (`GPU+CPU`) vs 3-Way (`GPU+NPU+CPU`) Prefill Shootout:** Verify whether Strix Halo's `120–140W` package unlocks additive 3-way prefill (`VK_QKV + PF_NPU_PCT + Zen 5`).
-- [ ] **Stage 2C — `0%`-GPU Decode (`MTP K=1..3`):** Lock 3-rep median `pp859` / `pp1722` and `tg128` `tok/s`.
+- [ ] **Stage 2C — `0%`-GPU Solo Decode (`MTP K=1..3`):** Lock 3-rep median `pp859` / `pp1722` and `tg128` `tok/s`.
+- [ ] **Stage 2D — Multi-Client Continuous Batching (`c = 1, 2, 4, 8` over HTTP):** Automated PowerShell `RunspacePool` sweep in `halo_probe_and_tune.ps1` (and `python3 tools/bench.py --concurrency 1,2,4,8`) measuring aggregate `tok/s`, per-stream `tok/s`, TTFT, and live `/health` latency.
+
+---
+
+## 3. Multi-Client Concurrency Baseline (`HX 370`) vs Strix Halo (`256 GB/s`) Projection
+
+At `c = 4` diverse concurrent streams (`B = 4` over `universal_int4_b4` NPU + Zen 5 VNNI), `Qwen4-35B-A3B` reads `1.10 GB` of shared dense weights once + `~29.6` unique routed MoE experts/layer (`2.10 GB`), totaling **`3.20 GB / 4 tokens = 0.80 GB/tok`**:
+
+| Concurrency (`c`) | HX 370 (`89.6 GB/s` DDR5-5600, *Measured*) | Strix Halo (`256 GB/s` LPDDR5X-8000, *Projected*) | GPU Usage |
+|---:|---:|---:|---:|
+| **`c = 1`** *(MTP-1 solo)* | `28.7–34.8 tok/s` (`610 ms` TTFT) | *`~75–95 tok/s`* | `0%` decode |
+| **`c = 2`** *(2-slot lockstep)* | `26.94 tok/s` (`2 × 13.85 tok/s`) | *`~75–85 tok/s` (`2 × ~39 tok/s`)* | `0%` |
+| **`c = 4`** *(4-slot lockstep)* | **`34.49 tok/s`** (`4 × 9.07 tok/s`, `2.2 ms` `/health`) | *`~90–115 tok/s` (`4 × 23–28 tok/s`)* | **`0%`** |
+| **`c = 8`** *(4-slot + async queue)* | **`33.91 tok/s`** (`3.3 ms` `/health`) | *`~90–115 tok/s` (continuous refill)* | **`0%`** |

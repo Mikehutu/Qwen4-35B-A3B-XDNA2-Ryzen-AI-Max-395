@@ -115,4 +115,110 @@ $env:ZIG_XDNA_VK_PREFILL = "1"
 $env:ZIG_XDNA_THREADS = "24"
 Run-Logged $EngineExe @("run-qwen4-mtp", $B4Dir, $RunModel, $EngramPath, $CodePrompt, "128")
 
+Log-Section "2D. MULTI-CLIENT CONTINUOUS BATCHING SWEEP (c = 1, 2, 4, 8 OVER HTTP)"
+$env:ZIG_XDNA_CTX = "16384"
+$env:ZIG_XDNA_VK_PREFILL = "1"
+$env:ZIG_XDNA_THREADS = "24"
+$env:ZIG_XDNA_VK_QKV_PCT = "92"
+$env:ZIG_XDNA_VK_OUT_PCT = "92"
+$env:ZIG_XDNA_VK_MOE_PCT = "85"
+$env:ZIG_XDNA_PF_NPU_PCT = "0"
+$env:ZIG_XDNA_PF_OUT_NPU_PCT = "0"
+
+$BenchPort = "18088"
+$BenchUrl = "http://127.0.0.1:$BenchPort"
+$ConcPrompts = @(
+    "Write a clean, thread-safe Python token-bucket rate limiter class with allow() and refill() methods.",
+    "Explain how Raft leader election prevents split-brain writes using randomized election timeouts and term numbers.",
+    "Implement an iterative binary search tree in-order traversal in Rust without recursion and explain space complexity.",
+    "Explain how compiler SSA form and dominance frontiers simplify dead-code elimination and constant propagation.",
+    "Write a SQL query using window functions (ROW_NUMBER and LAG) to detect consecutive status transitions per device.",
+    "Explain how TCP BBR estimates bottleneck bandwidth and minimum round-trip propagation time vs CUBIC.",
+    "Implement a compact Merkle tree root computation in Python using hashlib.sha256 and explain O(log N) proofs.",
+    "Explain how Linux io_uring submission and completion ring buffers eliminate per-I/O system call overhead."
+)
+
+$SrvProc = $null
+try {
+    $SrvLog = Join-Path $PSScriptRoot "halo_serve_tmp.log"
+    $SrvErr = Join-Path $PSScriptRoot "halo_serve_err.log"
+    $SrvProc = Start-Process -FilePath $EngineExe -ArgumentList @("serve", $B4Dir, $RunModel, $EngramPath, $BenchPort, "127.0.0.1") -RedirectStandardOutput $SrvLog -RedirectStandardError $SrvErr -PassThru -WindowStyle Hidden
+
+    $Ready = $false
+    for ($w = 0; $w -lt 60; $w++) {
+        Start-Sleep -Seconds 1
+        try {
+            $h = Invoke-RestMethod -Uri "$BenchUrl/health" -TimeoutSec 2
+            if ($h.status -eq "ok") { $Ready = $true; break }
+        } catch {}
+    }
+
+    if (-not $Ready) {
+        $msg = "Server failed to become ready on $BenchUrl within 60s."
+        Write-Host $msg -ForegroundColor Red
+        Add-Content -Path $Report -Value $msg
+    } else {
+        # Warmup
+        $warmBody = @{ model="qwen4-35b-a3b"; messages=@(@{role="user"; content="Warmup: reply OK."}); temperature=0.0; max_tokens=16; stream=$false } | ConvertTo-Json -Depth 5 -Compress
+        $null = Invoke-RestMethod -Method Post -Uri "$BenchUrl/v1/chat/completions" -ContentType "application/json" -Body $warmBody -TimeoutSec 120
+
+        $BaseAgg = 0.0
+        foreach ($c in @(1, 2, 4, 8)) {
+            $pool = [runspacefactory]::CreateRunspacePool(1, $c)
+            $pool.Open()
+            $jobs = @()
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+
+            for ($i = 0; $i -lt $c; $i++) {
+                $pText = "[Halo c=$c u=$i] " + $ConcPrompts[$i % $ConcPrompts.Count]
+                $ps = [powershell]::Create()
+                $ps.RunspacePool = $pool
+                [void]$ps.AddScript({
+                    param($u, $pt)
+                    $body = @{ model="qwen4-35b-a3b"; messages=@(@{role="user"; content=$pt}); temperature=0.0; max_tokens=96; stream=$false } | ConvertTo-Json -Depth 5 -Compress
+                    Invoke-RestMethod -Method Post -Uri "$u/v1/chat/completions" -ContentType "application/json" -Body $body -TimeoutSec 300
+                }).AddArgument($BenchUrl).AddArgument($pText)
+                $jobs += @{ PS=$ps; Handle=$ps.BeginInvoke() }
+            }
+
+            Start-Sleep -Milliseconds 600
+            $hSw = [System.Diagnostics.Stopwatch]::StartNew()
+            $hMid = Invoke-RestMethod -Uri "$BenchUrl/health" -TimeoutSec 5
+            $hSw.Stop()
+
+            $totTok = 0
+            $sumStreamTps = 0.0
+            $maxTtft = 0.0
+            foreach ($jb in $jobs) {
+                $res = $jb.PS.EndInvoke($jb.Handle)
+                $jb.PS.Dispose()
+                if ($res -and $res.usage) {
+                    $totTok += [int]$res.usage.completion_tokens
+                }
+                if ($res -and $res.timings) {
+                    $sumStreamTps += [double]$res.timings.predicted_per_second
+                    if ([double]$res.timings.prompt_ms -gt $maxTtft) { $maxTtft = [double]$res.timings.prompt_ms }
+                }
+            }
+            $sw.Stop()
+            $pool.Close()
+            $pool.Dispose()
+
+            $wallS = [math]::Max($sw.Elapsed.TotalSeconds, 0.001)
+            $aggTps = $totTok / $wallS
+            if ($c -eq 1) { $BaseAgg = $aggTps }
+            $scale = if ($BaseAgg -gt 0) { $aggTps / $BaseAgg } else { 1.0 }
+            $meanUserTps = $sumStreamTps / $c
+            $rowStr = ("  c={0} | total_tok={1} | wall={2:N2}s | agg={3:N2} tok/s ({4:N2}x) | per_user={5:N2} tok/s | max_TTFT={6:N0}ms | /health={7:N1}ms (act={8}/q={9})" -f $c, $totTok, $wallS, $aggTps, $scale, $meanUserTps, $maxTtft, $hSw.Elapsed.TotalMilliseconds, $hMid.active_requests, $hMid.queued_requests)
+            Write-Host $rowStr -ForegroundColor Green
+            Add-Content -Path $Report -Value $rowStr
+        }
+    }
+} finally {
+    if ($SrvProc -and -not $SrvProc.HasExited) {
+        Stop-Process -Id $SrvProc.Id -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item -Path (Join-Path $PSScriptRoot "halo_serve_tmp.log"), (Join-Path $PSScriptRoot "halo_serve_err.log") -Force -ErrorAction SilentlyContinue
+}
+
 Write-Host "`nALL DONE! Please send back this report file: $Report" -ForegroundColor Green

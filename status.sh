@@ -18,7 +18,7 @@ WIN_HOST="$(ip route show default | awk '{print $3; exit}')"
 FOUND=0
 for candidate in "127.0.0.1" "$WIN_HOST"; do
     [[ -z "$candidate" ]] && continue
-    if HEALTH="$(curl -fsS -m 2 "http://${candidate}:${PORT}/health" 2>/dev/null)"; then
+    if HEALTH="$(curl -fsS -m 2 "http://${candidate}:${PORT}/health" 2>/dev/null)" && [[ "$HEALTH" == *'"zig-xdna"'* ]]; then
         echo "[recipe] RUNNING at http://${candidate}:${PORT}/v1"
         echo "[recipe] Health  : ${HEALTH}"
         FOUND=1
