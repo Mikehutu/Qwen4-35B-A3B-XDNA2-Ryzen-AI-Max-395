@@ -1,0 +1,14 @@
+recipe.conf
+*.local.conf
+.serve.log
+.serve.err.log
+.serve.pid
+*.bin
+*.gguf
+*.gguf_file
+*.xdna
+*.zip
+halo_report*.txt
+__pycache__/
+*.pyc
+dist/

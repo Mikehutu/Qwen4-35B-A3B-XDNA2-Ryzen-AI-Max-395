@@ -1,0 +1,41 @@
+# Local configuration for Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA)
+# Copy this file to `recipe.conf` and set your local Windows paths.
+# Never commit `recipe.conf`.
+
+# --- Required local paths (Windows format) ---
+ZIG_XDNA_EXE=C:\path\to\zig-xdna\zig-out\bin\zig-xdna.exe
+HRX_DLL=C:\path\to\fastflow-sdk\bin\hrx.dll
+ZIG_XDNA_UNIV_B4_DIR=C:\path\to\build-univ-b4
+ZIG_XDNA_UNIV_B16_DIR=C:\path\to\build-univ-b16
+
+# Native 19.71 GB MSE-calibrated `.xdna` v1 checkpoint (built via `xdna-forge quantize`; `.gguf` also supported)
+QWEN4_MODEL=C:\path\to\models\Qwen4-35B-A3B-mse.xdna
+QWEN4_ENGRAM_GGUF=C:\path\to\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file
+
+# --- Server endpoint ---
+ZIG_XDNA_HOST=0.0.0.0
+ZIG_XDNA_PORT=8080
+
+# --- Strix Halo 128 GB UMA Tri-Engine Recipe Knobs (16c/32t Zen 5 + 40-CU Radeon 8060S + 32c XDNA 2) ---
+ZIG_XDNA_THREADS=24
+ZIG_XDNA_MTP_K=1
+ZIG_XDNA_MTP_LM_CHUNKS=8
+ZIG_XDNA_LM_NPU_CHUNKS=10
+ZIG_XDNA_QKV_MODE=2
+ZIG_XDNA_HC_INT4=0
+
+# Tri-Engine prefill: 40-CU Radeon 8060S WMMA + 16c Zen 5 VNNI (plus optional 120W simultaneous NPU!)
+ZIG_XDNA_VK_PREFILL=1
+ZIG_XDNA_VK_QKV_PCT=92
+ZIG_XDNA_VK_OUT_PCT=92
+ZIG_XDNA_VK_MOE_PCT=85
+ZIG_XDNA_PF_NPU_PCT=0
+ZIG_XDNA_PF_OUT_NPU_PCT=0
+
+# 128 GB UMA leaves >80 GB headroom after 19.7 GB .xdna + 21.8 GB Engram -> 128K default context!
+ZIG_XDNA_CTX=131072
+ZIG_XDNA_MAX_TOKENS=32768
+ZIG_XDNA_THINK=0
+ZIG_XDNA_THINK_AS_CONTENT=1
+ZIG_XDNA_LIVE_LOG=1
+ZIG_XDNA_SUFFIX_DRAFT=1
