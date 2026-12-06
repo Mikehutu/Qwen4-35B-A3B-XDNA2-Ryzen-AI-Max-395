@@ -11,7 +11,10 @@
 param(
     [string]$ModelPath = "",
     [string]$DflashPath = "",
+    [string]$MtpOverlayPath = "",
     [string]$EngramPath = "none",
+    [switch]$Enable3Way = $false,
+    [switch]$TestVkDecode = $false,
     [string]$BinDir = $PSScriptRoot
 )
 
@@ -99,6 +102,22 @@ if ($DflashPath -and (Test-Path $DflashPath)) {
     $env:ZIG_XDNA_DFLASH = $AutoDflash
 }
 
+$AutoMtp = Join-Path $ModelDir "Qwen4-MTP-v1.xdna"
+if ($MtpOverlayPath -and (Test-Path $MtpOverlayPath)) {
+    if ($MtpOverlayPath.ToLower().EndsWith(".hgn") -and (Test-Path $ForgeExe)) {
+        if (-not (Test-Path $AutoMtp)) {
+            Log-Section "2A-MTP. CONVERTING HGN DRAFTER -> Qwen4-MTP-v1.xdna (8-BIT DUAL-IRON OVERLAY)"
+            Run-Logged $ForgeExe @("quantize-hgn-drafter", $MtpOverlayPath, $AutoMtp)
+            Run-Logged $ForgeExe @("inspect", $AutoMtp)
+        }
+        if (Test-Path $AutoMtp) { $env:ZIG_XDNA_MTP_OVERLAY = $AutoMtp }
+    } else {
+        $env:ZIG_XDNA_MTP_OVERLAY = $MtpOverlayPath
+    }
+} elseif (Test-Path $AutoMtp) {
+    $env:ZIG_XDNA_MTP_OVERLAY = $AutoMtp
+}
+
 $env:ZIG_XDNA_DENSE_Q8 = "1"
 $env:ZIG_XDNA_PIN_MOE = "1"
 $env:ZIG_XDNA_DFLASH_LM_CHUNKS = "4"
@@ -111,17 +130,24 @@ $env:ZIG_XDNA_CTX = "4096"
 $env:ZIG_XDNA_HC_INT4 = "0"
 
 $Configs = @(
-    @{ Name="Strict-0%-GPU (T=24)"; VK="0"; T="24"; VQ="0";  VO="0";  VM="0";  NQ="55"; NO="35" },
-    @{ Name="TriEngine-2Way (T=16, VK=88/88/80)"; VK="1"; T="16"; VQ="88"; VO="88"; VM="80"; NQ="0";  NO="0"  },
-    @{ Name="TriEngine-2Way (T=24, VK=92/92/85)"; VK="1"; T="24"; VQ="92"; VO="92"; VM="85"; NQ="0";  NO="0"  },
-    @{ Name="TriEngine-2Way (T=32, VK=92/92/88)"; VK="1"; T="32"; VQ="92"; VO="92"; VM="88"; NQ="0";  NO="0"  },
-    @{ Name="TriEngine-3Way-120W (T=24, VK=80 + NPU=12 + CPU)"; VK="1"; T="24"; VQ="80"; VO="80"; VM="85"; NQ="12"; NO="12" }
+    @{ Name="Strict-0%-GPU (T=24)"; VK="0"; VD="0"; T="24"; VQ="0";  VO="0";  VM="0";  NQ="55"; NO="35" },
+    @{ Name="TriEngine-2Way (T=16, VK=88/88/80, 0%-GPU-Decode)"; VK="1"; VD="0"; T="16"; VQ="88"; VO="88"; VM="80"; NQ="0";  NO="0"  },
+    @{ Name="TriEngine-2Way (T=24, VK=92/92/85, 0%-GPU-Decode)"; VK="1"; VD="0"; T="24"; VQ="92"; VO="92"; VM="85"; NQ="0";  NO="0"  },
+    @{ Name="TriEngine-2Way (T=32, VK=92/92/88, 0%-GPU-Decode)"; VK="1"; VD="0"; T="32"; VQ="92"; VO="92"; VM="88"; NQ="0";  NO="0"  }
 )
+if ($TestVkDecode) {
+    $Configs += @{ Name="Vulkan-Decode-8060S (VK_DECODE=1, T=16)"; VK="1"; VD="1"; T="16"; VQ="92"; VO="92"; VM="85"; NQ="0"; NO="0" }
+}
+if ($Enable3Way) {
+    Write-Host "[WARN] -Enable3Way enabled: simultaneous GPU+NPU prefill can trigger Strix Halo dynamic fclk hangs (ROCm/TheRock#8709)." -ForegroundColor Yellow
+    $Configs += @{ Name="TriEngine-3Way-120W (T=24, VK=80 + NPU=12 + CPU)"; VK="1"; VD="0"; T="24"; VQ="80"; VO="80"; VM="85"; NQ="12"; NO="12" }
+}
 
 foreach ($cfg in $Configs) {
     Write-Host "`n--- Testing $($cfg.Name) ---" -ForegroundColor Yellow
     Add-Content -Path $Report -Value "`n--- Testing $($cfg.Name) ---"
     $env:ZIG_XDNA_VK_PREFILL = $cfg.VK
+    $env:ZIG_XDNA_VK_DECODE = $cfg.VD
     $env:ZIG_XDNA_THREADS = $cfg.T
     $env:ZIG_XDNA_VK_QKV_PCT = $cfg.VQ
     $env:ZIG_XDNA_VK_OUT_PCT = $cfg.VO
@@ -134,12 +160,14 @@ foreach ($cfg in $Configs) {
 
 Log-Section "2C. SHORT CODING PEAK DECODE CHECK (T=24, 0% GPU DURING DECODE)"
 $env:ZIG_XDNA_VK_PREFILL = "1"
+$env:ZIG_XDNA_VK_DECODE = "0"
 $env:ZIG_XDNA_THREADS = "24"
 Run-Logged $EngineExe @("run-qwen4-mtp", $B4Dir, $RunModel, $EngramPath, $CodePrompt, "128")
 
 Log-Section "2D. MULTI-CLIENT CONTINUOUS BATCHING SWEEP (c = 1, 2, 4, 8 OVER HTTP)"
 $env:ZIG_XDNA_CTX = "16384"
 $env:ZIG_XDNA_VK_PREFILL = "1"
+$env:ZIG_XDNA_VK_DECODE = "0"
 $env:ZIG_XDNA_THREADS = "24"
 $env:ZIG_XDNA_VK_QKV_PCT = "92"
 $env:ZIG_XDNA_VK_OUT_PCT = "92"
