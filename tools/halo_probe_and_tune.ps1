@@ -1,15 +1,16 @@
-# Closed-Beta Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB)
+﻿# Closed-Beta Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB)
 # Zero Python / SDK / compiler install required!
 #
 # Usage:
 #   Stage 1 (30 seconds, ZERO model download):
 #     .\halo_probe_and_tune.ps1
 #
-#   Stage 2 (Full Qwen4-35B-A3B auto-conversion + thread/split sweep):
-#     .\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+#   Stage 2 (Full Qwen4-35B-A3B TriFlow v2 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
+#     .\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" -DflashPath "C:\models\Qwen4-35B-A3B-Dflash2" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 
 param(
     [string]$ModelPath = "",
+    [string]$DflashPath = "",
     [string]$EngramPath = "none",
     [string]$BinDir = $PSScriptRoot
 )
@@ -74,12 +75,33 @@ $RunModel = $ModelPath
 if ($ModelPath.ToLower().EndsWith(".gguf") -and (Test-Path $ForgeExe)) {
     $XdnaCandidate = [System.IO.Path]::ChangeExtension($ModelPath, ".xdna")
     if (-not (Test-Path $XdnaCandidate)) {
-        Log-Section "2A. CONVERTING GGUF -> NATIVE .XDNA v1 (MSE-CALIBRATED, LOCAL CPU)"
+        Log-Section "2A. CONVERTING GGUF -> NATIVE .XDNA v2 (FP8+ DENSE/HEAD + WHT-128 GROUP-32 EXPERTS)"
         Run-Logged $ForgeExe @("quantize", $ModelPath, $XdnaCandidate)
         Run-Logged $ForgeExe @("inspect", $XdnaCandidate)
     }
     if (Test-Path $XdnaCandidate) { $RunModel = $XdnaCandidate }
 }
+
+$ModelDir = Split-Path -Parent $RunModel
+$AutoDflash = Join-Path $ModelDir "Qwen4-DFlash2.xdna"
+if ($DflashPath -and (Test-Path $DflashPath)) {
+    if ((Get-Item $DflashPath).PSIsContainer -and (Test-Path $ForgeExe)) {
+        if (-not (Test-Path $AutoDflash)) {
+            Log-Section "2A-DF. CONVERTING RADIXARK DFLASH2 -> Qwen4-DFlash2.xdna (B=8 NPU DRAFTER)"
+            Run-Logged $ForgeExe @("quantize-dflash", $DflashPath, $AutoDflash)
+            Run-Logged $ForgeExe @("inspect", $AutoDflash)
+        }
+        if (Test-Path $AutoDflash) { $env:ZIG_XDNA_DFLASH = $AutoDflash }
+    } else {
+        $env:ZIG_XDNA_DFLASH = $DflashPath
+    }
+} elseif (Test-Path $AutoDflash) {
+    $env:ZIG_XDNA_DFLASH = $AutoDflash
+}
+
+$env:ZIG_XDNA_DENSE_Q8 = "1"
+$env:ZIG_XDNA_PIN_MOE = "1"
+$env:ZIG_XDNA_DFLASH_LM_CHUNKS = "4"
 
 $LongPrompt = ("You are a senior systems performance engineer reviewing a pure-Zig inference runtime on an AMD Ryzen AI Max+ 395 (16-core Zen 5 AVX-512 VNNI + 40-CU Radeon 8060S RDNA 3.5 WMMA + 32-core XDNA 2 AIE2P NPU over 256 GB/s LPDDR5X-8000 unified memory). " * 10) + "Write a concise Python helper that parses latency logs and prints median tok/s."
 $CodePrompt = "Write a clean, thread-safe Python LRU cache class with get, put, and O(1) eviction."

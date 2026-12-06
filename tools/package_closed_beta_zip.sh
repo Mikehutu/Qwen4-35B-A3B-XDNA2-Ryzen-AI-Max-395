@@ -39,6 +39,7 @@ B16_U="$(to_u "$ZIG_XDNA_UNIV_B16_DIR")"
 cp "${B4_U}/universal_int4_b4.xclbin" "${B4_U}"/txn_b4_*.bin "${STAGE}/kernels/build-univ-b4/"
 cp "${B16_U}/universal_int4_b16.xclbin" "${B16_U}"/txn_b16_*.bin "${STAGE}/kernels/build-univ-b16/"
 cp "${REPO_ROOT}/tools/halo_probe_and_tune.ps1" "${STAGE}/halo_probe_and_tune.ps1"
+cp "${REPO_ROOT}/tools/eval_quality.py"         "${STAGE}/eval_quality.py"
 
 python3 - "$STAGE" "$ZIP_OUT" <<'PY'
 import os, sys, zipfile
