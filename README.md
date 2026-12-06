@@ -4,7 +4,7 @@
   <sub>Single-Chip Tri-Engine Prefill (40-CU Radeon 8060S + 16c Zen 5 + 32c XDNA 2 NPU) + <code>0%</code>-GPU Decode · <code>128K</code> Context · Native <code>.xdna</code></sub>
 </p>
 
-> **Status: Closed-Beta / Pre-Silicon Validation Ready** — Powered by [`zig-xdna`](https://github.com/Mikehutu/zig-xdna) (`v0.11.0+`, 64-thread pool + 4-Slot Continuous Batching + symbol-stripped release builds) and [`xdna-forge`](https://github.com/Mikehutu/xdna-forge). Run [`tools/halo_probe_and_tune.ps1`](tools/halo_probe_and_tune.ps1) on any Ryzen AI Max+ 395 (128 GB) system to capture measured Strix Halo numbers (including `c = 1, 2, 4, 8` multi-agent concurrency) and auto-select optimal split percentages.
+> **Status: Closed-Beta / Pre-Silicon Validation Ready** — Powered by [`zig-xdna`](https://github.com/Mikehutu/zig-xdna) (`v0.12.2+`, 64-thread pool + `c=2` Batched `B=4` MTP + Rare-Token Draft Tail + 4-Slot Continuous Batching + symbol-stripped release builds) and [`xdna-forge`](https://github.com/Mikehutu/xdna-forge). Run [`tools/halo_probe_and_tune.ps1`](tools/halo_probe_and_tune.ps1) on any Ryzen AI Max+ 395 (128 GB) system to capture measured Strix Halo numbers (including `c = 1, 2, 4, 8` multi-agent concurrency) and auto-select optimal split percentages.
 
 ---
 
