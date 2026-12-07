@@ -48,3 +48,12 @@ Because `.xdna` v2 (`q8_dense_wht128_v2`, `21.05 GB`) and `Qwen4-DFlash2.xdna` (
 | **`c = 2`** *(`2 × K=1` `B=4` Multi-Slot MTP)* | `24.81 tok/s` (`2 × 13.15 tok/s`, `3.1 ms` `/health`) | *`~70 – 85 tok/s` (`2 × ~39 tok/s`)* | **`0%`** |
 | **`c = 4`** *(`4 × K=1` `B=8` Multi-Slot MTP)* | **`36.58 tok/s`** (`35.16` E2E, `4 × 9.88 tok/s`, `3.3 ms` `/health`) | *`~95 – 115 tok/s` (`4 × 24–29 tok/s`)* | **`0%`** |
 | **`c = 8`** *(`4 × K=1` `B=8` + Async FIFO)* | **`36.56 tok/s`** (`35.75` E2E, `3.4 ms` `/health`) | *`~95 – 115 tok/s` (continuous refill)* | **`0%`** |
+
+---
+
+## `TriFlow v2.2` (`zig-xdna v0.13.4` · 1-Step `Q8_0 -> .xdna v2` + Built-In 8-bit MTP + `GATHER_EARLY=1`)
+
+- **1-Step `Q8_0` Source:** Eliminates `UD-Q4_K_M` double-quantization (`21.07 GB`, `950/950` tensors `4096B`-aligned, `FNV-1a` verified).
+- **Exact `eval-kl` vs `Q8_0` FP32 Reference (`524` preds × `248,320` vocab):** `Mean KL = 0.027559 nats` (`-23.0%` vs `Q4_K_M`-sourced `0.035766`), `Max KL = 0.676174` (`-38.6%`), `Top-1 = 500/524 (95.42%)`.
+- **`eval_quality.py`:** `100% PASS` (`math=6/6`, `code=2/2`, `needle4k=True`, `c4_parity=True`).
+- **`hard_quality_eval.py`:** **`17/21`** (up from `14/21` on `UD-Q4_K_M`-sourced).

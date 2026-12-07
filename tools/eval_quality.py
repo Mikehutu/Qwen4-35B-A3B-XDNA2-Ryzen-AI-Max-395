@@ -107,7 +107,7 @@ def test_code_lru(base_url: str, model: str) -> tuple[bool, str, float]:
         "(expires when `clock() >= expiry`, evicts least-recently-used non-expired item if over capacity). "
         "Import standard library modules as needed (e.g. `time`, `collections`) inside the code block. No prose outside the code block."
     )
-    out, tps = chat(base_url, model, prompt, max_tokens=500)
+    out, tps = chat(base_url, model, prompt, max_tokens=800)
     code = extract_code(out)
     ns = {}
     try:

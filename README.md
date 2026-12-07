@@ -51,9 +51,9 @@ On the **Ryzen AI Max+ 395 (Windows 11)** machine, unzip and run:
 # Stage 1 (30 seconds, ZERO model download): measures Strix Halo XDNA 2 GB/s & 40-CU 8060S WMMA TFLOP/s!
 .\halo_probe_and_tune.ps1
 
-# Stage 2 (Full TriFlow v2 auto-conversion + DFlash2 B=8 + 16/24/32 threads + 2-way/3-way splits + c=1,2,4,8 sweep!):
+# Stage 2 (Full TriFlow v2.2 auto-conversion from Q8_0 + DFlash2 B=8 + 16/24/32 threads + 2-way/3-way splits + c=1,2,4,8 sweep!):
 .\halo_probe_and_tune.ps1 `
-  -ModelPath "C:\path\to\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" `
+  -ModelPath "C:\path\to\Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf" `
   -DflashPath "C:\path\to\Qwen4-35B-A3B-Dflash2" `
   -EngramPath "C:\path\to\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 ```
@@ -64,9 +64,15 @@ The script writes a self-contained **`halo_report_*.txt`** ready to paste into [
 
 ## Quick Start (Full OpenAI HTTP/SSE Server)
 
+**Option A (Pre-built `.xdna v2`, private beta):**
+```bash
+hf download hutubros-lab/Qwen4-35B-A3B-XDNA2 --local-dir ./models/qwen4-35b-a3b
+```
+
+**Option B (1-step local forge from `Q8_0` GGUF — zero `Q4_K_M` double-quantization):**
 ```powershell
-# One-time local conversion (produces 21.05 GB Qwen4-35B-A3B-v2.xdna + 411 MB Qwen4-DFlash2.xdna):
-xdna-forge.exe quantize Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf Qwen4-35B-A3B-v2.xdna
+# Produces 21.07 GB Qwen4-35B-A3B-v2.xdna (with built-in 8-bit blk.40 MTP) + 742 MB Qwen4-DFlash2.xdna:
+xdna-forge.exe quantize Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf Qwen4-35B-A3B-v2.xdna
 xdna-forge.exe quantize-dflash C:\path\to\Qwen4-35B-A3B-Dflash2 Qwen4-DFlash2.xdna
 ```
 
