@@ -71,7 +71,7 @@ hf download hutubros-lab/Qwen4-35B-A3B-XDNA2 --local-dir ./models/qwen4-35b-a3b
 
 **Option B (1-step local forge from `Q8_0` GGUF — zero `Q4_K_M` double-quantization):**
 ```powershell
-# Produces 21.07 GB Qwen4-35B-A3B-v2.xdna (with built-in 8-bit blk.40 MTP) + 742 MB Qwen4-DFlash2.xdna:
+# Produces 21.07 GB Qwen4-35B-A3B-v2.xdna (with built-in 8-bit blk.40 MTP) + 411 MB Qwen4-DFlash2.xdna:
 xdna-forge.exe quantize Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf Qwen4-35B-A3B-v2.xdna
 xdna-forge.exe quantize-dflash C:\path\to\Qwen4-35B-A3B-Dflash2 Qwen4-DFlash2.xdna
 ```
