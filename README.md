@@ -94,3 +94,16 @@ python3 tools/bench.py --concurrency 1,2,4,8 --tokens 128 --reps 2
 ## License & Credits
 
 Recipe scripts and docs are MIT — see [LICENSE](LICENSE). Base model weights (`Qwen/Qwen4-35B-A3B`) and drafter weights (`RadixArk/Qwen4-35B-A3B-Dflash2`) are Apache-2.0.
+
+---
+
+## Format & Converter FAQ (`xdna-forge` & Engram)
+
+- **Why is the Engram file still `.gguf_file`?**
+  The `20.27 GB` `Qwen4-35B-A3B-engram-Q8_0.gguf_file` is a host-RAM `mmap` dictionary, not an NPU matrix weight. For each token, `zig-xdna` hashes the last 2–3 tokens and gathers 16 rows (`~2.2 KB` total) via `ZIG_XDNA_GATHER_EARLY=1` async `PrefetchVirtualMemory`. Keeping it in `Q8_0` GGUF avoids duplicating 20 GB and lets users reuse the upstream file untouched.
+- **How does `xdna-forge` convert weights?**
+  `xdna-forge` streams one layer at a time (`~1 GB` peak RAM) into a `4096B`-aligned `.xdna v2` file with embedded tokenizer and `FNV-1a` checksum: VIP Dense QKV/Out & `blk.40` MTP become 8-bit `Dual8` (`Hi4+Lo4`), the Router stays `F32`, Shared Expert & 248K LM Head stay `Planar Q8`, and the 256 routed experts are `WHT-128` rotated + MSE-optimal 4-bit IRON packed.
+- **Supported input formats:**
+  - `xdna-forge quantize`: GGUF (`F32`, `F16`, `BF16`, `Q8_0`, `Q4_K`, `Q5_K`, `Q6_K`, `IQ4_NL`, `IQ4_XS`). We use 1-step `Q8_0` GGUF (`35.6 GB` shard 1) because `Q8_0` has higher mantissa precision than FP8 E4M3 and half the download size of `BF16`.
+  - `xdna-forge quantize-dflash`: HF `BF16` `.safetensors` directory.
+  - `xdna-forge quantize-hgn-drafter`: `HGN1` v2 `.hgn` drafter.

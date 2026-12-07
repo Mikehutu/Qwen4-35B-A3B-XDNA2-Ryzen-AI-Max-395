@@ -57,3 +57,4 @@ Because `.xdna` v2 (`q8_dense_wht128_v2`, `21.05 GB`) and `Qwen4-DFlash2.xdna` (
 - **Exact `eval-kl` vs `Q8_0` FP32 Reference (`524` preds × `248,320` vocab):** `Mean KL = 0.027559 nats` (`-23.0%` vs `Q4_K_M`-sourced `0.035766`), `Max KL = 0.676174` (`-38.6%`), `Top-1 = 500/524 (95.42%)`.
 - **`eval_quality.py`:** `100% PASS` (`math=6/6`, `code=2/2`, `needle4k=True`, `c4_parity=True`).
 - **`hard_quality_eval.py`:** **`17/21`** (up from `14/21` on `UD-Q4_K_M`-sourced).
+- **HX 370 `bench.py` (`TriFlow v2.2` · `c = 1, 2, 4`, 128 tokens):** `c=1` **`28.35 tok/s` decode** (`31.92 tok/s` peak, `24.41 tok/s` E2E), `c=2` **`26.46 tok/s` E2E**, `c=4 rep=1` **`37.21 tok/s` E2E / `38.47 tok/s` decode**.
