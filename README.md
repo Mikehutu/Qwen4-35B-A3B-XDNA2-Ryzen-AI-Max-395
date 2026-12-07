@@ -1,20 +1,20 @@
-<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriFlow v2)</h1>
+<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v2)</h1>
 
 <p align="center">
   <sub>Full 8-Bit / FP8+ Dense & LM Head (<code>2.61×</code> Lower KLD) · <code>RadixArk DFlash2 B=8</code> XDNA 2 NPU Decode · <code>0%</code> GPU Decode · <code>128K</code> Context</sub>
 </p>
 
-> **Status: Closed-Beta / TriFlow v2 Validation Ready** — Powered by [`zig-xdna`](https://github.com/Mikehutu/zig-xdna) (`v0.13.2+`, `.xdna` v2 FP8+ Grade `Hi4+Lo4` dense + exact `F32` router + `Planar Q8_BF16` shared/248K LM head + `WHT-128` Group-32 MSE routed experts + `RadixArk/Qwen4-35B-A3B-Dflash2` `B=8` NPU drafter + `4 × K=1` `B=8` multi-slot continuous batching) and [`xdna-forge`](https://github.com/Mikehutu/xdna-forge). Run [`tools/halo_probe_and_tune.ps1`](tools/halo_probe_and_tune.ps1) on any Ryzen AI Max+ 395 (128 GB) system to capture measured Strix Halo numbers.
+> **Status: Closed-Beta / TriHelix v2 Validation Ready** — Powered by [`zig-xdna`](https://github.com/Mikehutu/zig-xdna) (`v0.13.2+`, `.xdna` v2 FP8+ Grade `Hi4+Lo4` dense + exact `F32` router + `Planar Q8_BF16` shared/248K LM head + `WHT-128` Group-32 MSE routed experts + `RadixArk/Qwen4-35B-A3B-Dflash2` `B=8` NPU drafter + `4 × K=1` `B=8` multi-slot continuous batching) and [`xdna-forge`](https://github.com/Mikehutu/xdna-forge). Run [`tools/halo_probe_and_tune.ps1`](tools/halo_probe_and_tune.ps1) on any Ryzen AI Max+ 395 (128 GB) system to capture measured Strix Halo numbers.
 
 ---
 
-### Why TriFlow v2 Unlocks Strix Halo (128 GB UMA) — Quality AND Speed
+### Why TriHelix v2 Unlocks Strix Halo (128 GB UMA) — Quality AND Speed
 
 GPU-only Strix Halo stacks (`llama.cpp`, `ROCm`, `gufo` `I4R128`) leave the **50+ TOPS 32-core XDNA 2 NPU at `0%`**, monopolize the 40-CU Radeon 8060S during generation, and (in pure 4-bit `I4R128` setups) quantize dense attention/GDN projections, shared experts, and LM head down to 4 bits.
 
-**TriFlow v2** unites **all 3 processors** over Strix Halo's `256 GB/s` LPDDR5X-8000 bus while preserving **full 8-bit / FP8+ quality**:
+**TriHelix v2** unites **all 3 processors** over Strix Halo's `256 GB/s` LPDDR5X-8000 bus while preserving **full 8-bit / FP8+ quality**:
 
-| Capability | GPU-Only `I4R128` (`gufo`) | **TriFlow v2 (`.xdna` v2 + `DFlash2 B=8`)** |
+| Capability | GPU-Only `I4R128` (`gufo`) | **TriHelix v2 (`.xdna` v2 + `DFlash2 B=8`)** |
 |---|---|---|
 | **Dense `QKV` & `Out` (40L)** | 4-bit `I4R128` (per-128 scale) | **8-Bit Two-Term Residual IRON (`Hi4 + Lo4`, `cos = 0.999984` > FP8 E4M3)** |
 | **MoE Routers (40L)** | Quantized | **Exact `F32` (zero expert-routing flips)** |
@@ -41,7 +41,7 @@ GPU-only Strix Halo stacks (`llama.cpp`, `ROCm`, `gufo` `I4R128`) leave the **50
 To package a standalone **~5 MB stripped binary `.zip`** for a Strix Halo tester (no GitHub repo access, no compiler/SDK install required on the tester's machine):
 
 ```bash
-# On your build machine (creates dist/triflow-halo-beta.zip with stripped .exe + binary .xclbin + hrx.dll):
+# On your build machine (creates dist/trihelix-halo-beta.zip with stripped .exe + binary .xclbin + hrx.dll):
 ./tools/package_closed_beta_zip.sh
 ```
 
@@ -51,7 +51,7 @@ On the **Ryzen AI Max+ 395 (Windows 11)** machine, unzip and run:
 # Stage 1 (30 seconds, ZERO model download): measures Strix Halo XDNA 2 GB/s & 40-CU 8060S WMMA TFLOP/s!
 .\halo_probe_and_tune.ps1
 
-# Stage 2 (Full TriFlow v2.2 auto-conversion from Q8_0 + DFlash2 B=8 + 16/24/32 threads + 2-way/3-way splits + c=1,2,4,8 sweep!):
+# Stage 2 (Full TriHelix v2.2 auto-conversion from Q8_0 + DFlash2 B=8 + 16/24/32 threads + 2-way/3-way splits + c=1,2,4,8 sweep!):
 .\halo_probe_and_tune.ps1 `
   -ModelPath "C:\path\to\Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf" `
   -DflashPath "C:\path\to\Qwen4-35B-A3B-Dflash2" `

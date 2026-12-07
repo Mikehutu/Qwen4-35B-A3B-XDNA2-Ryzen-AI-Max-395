@@ -1,4 +1,4 @@
-# Local configuration for Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriFlow v2)
+# Local configuration for Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v2)
 # Copy this file to `recipe.conf` and set your local Windows paths.
 # Never commit `recipe.conf`.
 
@@ -18,7 +18,7 @@ QWEN4_ENGRAM_GGUF=C:\path\to\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file
 ZIG_XDNA_HOST=0.0.0.0
 ZIG_XDNA_PORT=8080
 
-# --- Strix Halo 128 GB UMA TriFlow v2 Knobs (16c/32t Zen 5 + 40-CU Radeon 8060S + 32c XDNA 2) ---
+# --- Strix Halo 128 GB UMA TriHelix v2 Knobs (16c/32t Zen 5 + 40-CU Radeon 8060S + 32c XDNA 2) ---
 ZIG_XDNA_THREADS=24
 ZIG_XDNA_DENSE_Q8=1
 ZIG_XDNA_PIN_MOE=1

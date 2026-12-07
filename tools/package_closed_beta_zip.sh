@@ -25,13 +25,13 @@ to_u() {
     if [[ "$1" =~ ^[A-Za-z]:\\ ]]; then wslpath -u "$1"; else echo "$1"; fi
 }
 
-STAGE="${REPO_ROOT}/dist/triflow-halo-beta"
-ZIP_OUT="${REPO_ROOT}/dist/triflow-halo-beta.zip"
+STAGE="${REPO_ROOT}/dist/trihelix-halo-beta"
+ZIP_OUT="${REPO_ROOT}/dist/trihelix-halo-beta.zip"
 rm -rf "$STAGE" "$ZIP_OUT"
 mkdir -p "${STAGE}/kernels/build-univ-b4" "${STAGE}/kernels/build-univ-b16"
 
-cp "$(to_u "$ZIG_XDNA_EXE")"  "${STAGE}/triflow-bench.exe"
-cp "$(to_u "$XD_FORGE_EXE")"  "${STAGE}/triflow-forge.exe"
+cp "$(to_u "$ZIG_XDNA_EXE")"  "${STAGE}/trihelix-bench.exe"
+cp "$(to_u "$XD_FORGE_EXE")"  "${STAGE}/trihelix-forge.exe"
 cp "$(to_u "$HRX_DLL")"       "${STAGE}/hrx.dll"
 
 B4_U="$(to_u "$ZIG_XDNA_UNIV_B4_DIR")"

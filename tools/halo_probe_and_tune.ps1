@@ -5,7 +5,7 @@
 #   Stage 1 (30 seconds, ZERO model download):
 #     .\halo_probe_and_tune.ps1
 #
-#   Stage 2 (Full Qwen4-35B-A3B TriFlow v2 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
+#   Stage 2 (Full Qwen4-35B-A3B TriHelix v2 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
 #     .\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" -DflashPath "C:\models\Qwen4-35B-A3B-Dflash2" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 
 param(
@@ -35,9 +35,9 @@ function Run-Logged($exe, $argList) {
 }
 
 # Locate binaries (works both inside standalone beta zip and inside repo tools/)
-$EngineExe = Join-Path $BinDir "triflow-bench.exe"
+$EngineExe = Join-Path $BinDir "trihelix-bench.exe"
 if (-not (Test-Path $EngineExe)) { $EngineExe = Join-Path $BinDir "zig-xdna.exe" }
-$ForgeExe = Join-Path $BinDir "triflow-forge.exe"
+$ForgeExe = Join-Path $BinDir "trihelix-forge.exe"
 if (-not (Test-Path $ForgeExe)) { $ForgeExe = Join-Path $BinDir "xdna-forge.exe" }
 
 $HrxDll = Join-Path $BinDir "hrx.dll"
