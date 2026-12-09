@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cleanly stop zig-xdna.exe and release all RAM/CPU (0% residual usage).
+# Cleanly stop trihelix.exe (or legacy zig-xdna.exe) and release all RAM/CPU (0% residual usage).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,10 +14,12 @@ if [[ -f "$PID_FILE" ]]; then
 fi
 
 if command -v taskkill.exe >/dev/null 2>&1; then
-    if tasklist.exe /FI "IMAGENAME eq zig-xdna.exe" 2>/dev/null | grep -qi "zig-xdna.exe"; then
-        taskkill.exe /F /IM zig-xdna.exe </dev/null >/dev/null 2>&1 || true
-        echo "[recipe] Stopped zig-xdna.exe."
-    else
-        echo "[recipe] zig-xdna.exe is not running."
-    fi
+    for exe in trihelix.exe zig-xdna.exe; do
+        if tasklist.exe /FI "IMAGENAME eq ${exe}" 2>/dev/null | grep -qi "${exe}"; then
+            taskkill.exe /F /IM "${exe}" </dev/null >/dev/null 2>&1 || true
+            echo "[recipe] Stopped ${exe}."
+            exit 0
+        fi
+    done
+    echo "[recipe] trihelix.exe is not running."
 fi

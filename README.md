@@ -1,109 +1,79 @@
-<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v2)</h1>
+<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v1.0.0)</h1>
 
 <p align="center">
-  <sub>Full 8-Bit / FP8+ Dense & LM Head (<code>2.61×</code> Lower KLD) · <code>RadixArk DFlash2 B=8</code> XDNA 2 NPU Decode · <code>0%</code> GPU Decode · <code>128K</code> Context</sub>
+  <sub><strong>Experimental — Seeking Max+ 395 Silicon Validation</strong> · 1-Step <code>Q8_0 -> .xdna v2</code> (<code>0.0276</code> nats KL · <code>95.42%</code> Top-1) · <code>RadixArk DFlash2 B=8</code> XDNA 2 NPU Decode · <code>0%</code> GPU Decode · <code>128K</code> Context</sub>
 </p>
 
-> **Status: Closed-Beta / TriHelix v2 Validation Ready** — Powered by [`zig-xdna`](https://github.com/Mikehutu/zig-xdna) (`v0.13.2+`, `.xdna` v2 FP8+ Grade `Hi4+Lo4` dense + exact `F32` router + `Planar Q8_BF16` shared/248K LM head + `WHT-128` Group-32 MSE routed experts + `RadixArk/Qwen4-35B-A3B-Dflash2` `B=8` NPU drafter + `4 × K=1` `B=8` multi-slot continuous batching) and [`xdna-forge`](https://github.com/Mikehutu/xdna-forge). Run [`tools/halo_probe_and_tune.ps1`](tools/halo_probe_and_tune.ps1) on any Ryzen AI Max+ 395 (128 GB) system to capture measured Strix Halo numbers.
+> [!NOTE]
+> **Status: Experimental (Seeking Strix Halo Hardware Reports).** This recipe uses the verified `TriHelix v1.0.0` `.xdna v2` checkpoint (`0.027559 nats` KL, `95.42%` Top-1, `17/21` hard eval) with Strix Halo defaults (`24` threads, `128K` context, `40-CU` Radeon 8060S Vulkan prefill). It has **not yet been verified on real Ryzen AI Max+ 395 silicon** — if you own a Max+ 395, please run `.\tools\halo_probe_and_tune.ps1` and submit a [Hardware Report](https://github.com/Mikehutu/trihelix/issues/new?template=hardware_report.md).
+
+Powered by [**TriHelix v1.0.0**](https://github.com/Mikehutu/trihelix) (`trihelix.exe` + `trihelix-forge.exe`). Requires Windows 11, AMD NPU driver, and Microsoft Visual C++ 2015–2022 Redistributable (x64).
 
 ---
 
-### Why TriHelix v2 Unlocks Strix Halo (128 GB UMA) — Quality AND Speed
+## Quick Start (2 Commands, Zero Python)
 
-GPU-only Strix Halo stacks (`llama.cpp`, `ROCm`, `gufo` `I4R128`) leave the **50+ TOPS 32-core XDNA 2 NPU at `0%`**, monopolize the 40-CU Radeon 8060S during generation, and (in pure 4-bit `I4R128` setups) quantize dense attention/GDN projections, shared experts, and LM head down to 4 bits.
+`.\start.ps1` (Windows PowerShell) or `./start.sh` (WSL2) automatically downloads the `trihelix-win-x64.zip` runtime + XDNA 2 kernels, checks the VC++ Redistributable, downloads `.xdna v2` weights from `hutubros-lab/Qwen4-35B-A3B-XDNA2` (and `Qwen4-35B-A3B-engram-Q8_0.gguf_file` directly from `unsloth/Qwen4-35B-A3B-GGUF`), and exposes an OpenAI-compatible endpoint at `http://127.0.0.1:8080/v1`:
 
-**TriHelix v2** unites **all 3 processors** over Strix Halo's `256 GB/s` LPDDR5X-8000 bus while preserving **full 8-bit / FP8+ quality**:
+```powershell
+git clone https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-Max-395.git
+cd Qwen4-35B-A3B-XDNA2-Ryzen-AI-Max-395
+.\start.ps1              # or ./start.sh in WSL2
+```
 
-| Capability | GPU-Only `I4R128` (`gufo`) | **TriHelix v2 (`.xdna` v2 + `DFlash2 B=8`)** |
-|---|---|---|
-| **Dense `QKV` & `Out` (40L)** | 4-bit `I4R128` (per-128 scale) | **8-Bit Two-Term Residual IRON (`Hi4 + Lo4`, `cos = 0.999984` > FP8 E4M3)** |
-| **MoE Routers (40L)** | Quantized | **Exact `F32` (zero expert-routing flips)** |
-| **Shared Experts, `HC` & `248K` LM Head** | 4-bit / mixed | **Lossless `Planar Q8_BF16` (`Q8_BF16 × FP32` exact Top-64 rescoring)** |
-| **256 Routed Experts / Layer** | 4-bit `I4R128` (1 scale / 128 weights) | **`WHT-128` + Rademacher `±1` + Group-32 MSE `IRON INT4` (`4×` finer scales)** |
-| **Measured Logit KLD (`eval-kl`, 130M logits)** | ~4-bit baseline | **`0.0319` nats (`2.61×` lower KLD vs 4-bit, `-0.73%` better PPL than GGUF FP32)** |
-| **`DFlash2 B=8` Speculative Drafter** | 40-CU Radeon 8060S (`100%` GPU) | **32-Core XDNA 2 NPU + 16c Zen 5 VNNI (`0%` GPU, `511/511` bit-exact lossless)** |
-| **40-CU Radeon 8060S During Decode** | Busy (`100%` occupied) | **`100%` FREE** (run ComfyUI / Flux / LTX-Video / parallel prefill simultaneously) |
-| **Multi-Agent Concurrency (`c = 4, 8`)** | Single-stream focus | **`4 × K=1` `B=8` Lockstep Continuous Batching (`0%` GPU, `< 3.5 ms` `/health`)** |
+Test the live endpoint:
+```bash
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Hello!"}],"max_tokens":64}'
+
+.\stop.ps1               # clean stop — 0% residual RAM/CPU (or ./stop.sh)
+```
+
+*(Copy [`recipe.conf.example`](recipe.conf.example) to `recipe.conf` only if you want persistent custom local paths.)*
 
 ---
 
-## Hardware Baseline (`HX 370`, Measured) vs Strix Halo (`Max+ 395`, Roofline Target)
+## Hardware Baseline (`HX 370`, Measured) vs Strix Halo (`Max+ 395`, Experimental)
 
-| Platform | Unified Memory | Quality Gate (`eval-kl` / `eval_quality.py`) | Prefill (`2×` 8-bit Dense) | Solo `DFlash2 B=8` (`c=1`, `0%` GPU) | 4-Agent Batch (`c=4`, `0%` GPU) |
+| Platform | Unified Memory | Quality Gate (`eval-kl`) | Prefill | Solo `DFlash2 B=8` (`c=1`, `0%` GPU) | 4-Agent Batch (`c=4`, `0%` GPU) |
 |---|---|---|---:|---:|---:|
-| **Ryzen AI 9 HX 370** *(Measured — [`HX370 Recipe`](https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-HX370))* | 96 GB DDR5-5600 (`89.6 GB/s`) | **`0.0319` nats KLD · `6/6` Math · `2/2` Code · `511/511` AR Parity** | **`224.5 tok/s`** (`280.1` v1) | **`24.9–40.0 tok/s`** (`30.6` bench med) | **`36.58 tok/s`** (`4 × 9.88 tok/s`) |
-| **Ryzen AI Max+ 395** *(Strix Halo 128 GB — Target, Pending `halo_probe_and_tune.ps1`)* | **128 GB LPDDR5X-8000 (`256 GB/s`, `2.86×`)** | **Identical `.xdna` v2 FP8+ Grade (`0.0319` nats KLD)** | *`~600–850 tok/s`* | *`~75–105 tok/s`* | *`~95–115 tok/s` (`4 × 24–29 tok/s`)* |
+| **Ryzen AI 9 HX 370** *(Measured — [`HX370 Recipe`](https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-HX370))* | 96 GB DDR5-5600 (`89.6 GB/s`) | **`0.027559` nats KLD · `95.42%` Top-1 · `17/21` Hard Eval** | **`194.4–224.5 tok/s`** | **`28.35 tok/s` med (`44.74` peak)** | **`38.47 tok/s` med (`63.20` burst)** |
+| **Ryzen AI Max+ 395** *(Strix Halo 128 GB — Experimental)* | **128 GB LPDDR5X-8000 (`256 GB/s`)** | **Identical `.xdna` v2 (`0.027559` nats KLD)** | *Pending silicon report* | *Pending silicon report* | *Pending silicon report* |
 
 ---
 
-## Closed-Beta Tester Workflow (Zero Source Code Needed)
+## Strix Halo Hardware Probe (`halo_probe_and_tune.ps1`)
 
-To package a standalone **~5 MB stripped binary `.zip`** for a Strix Halo tester (no GitHub repo access, no compiler/SDK install required on the tester's machine):
-
-```bash
-# On your build machine (creates dist/trihelix-halo-beta.zip with stripped .exe + binary .xclbin + hrx.dll):
-./tools/package_closed_beta_zip.sh
-```
-
-On the **Ryzen AI Max+ 395 (Windows 11)** machine, unzip and run:
+After running `.\start.ps1` once (or unpacking `trihelix-win-x64.zip`), you can benchmark your Max+ 395 XDNA 2 NPU bandwidth and 40-CU Radeon 8060S Vulkan WMMA in ~30 seconds:
 
 ```powershell
-# Stage 1 (30 seconds, ZERO model download): measures Strix Halo XDNA 2 GB/s & 40-CU 8060S WMMA TFLOP/s!
-.\halo_probe_and_tune.ps1
+# Stage 1 (zero model download):
+.\tools\halo_probe_and_tune.ps1
 
-# Stage 2 (Full TriHelix v2.2 auto-conversion from Q8_0 + DFlash2 B=8 + 16/24/32 threads + 2-way/3-way splits + c=1,2,4,8 sweep!):
-.\halo_probe_and_tune.ps1 `
-  -ModelPath "C:\path\to\Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf" `
-  -DflashPath "C:\path\to\Qwen4-35B-A3B-Dflash2" `
-  -EngramPath "C:\path\to\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+# Stage 2 (full Qwen4-35B-A3B thread & concurrency sweep):
+.\tools\halo_probe_and_tune.ps1 `
+  -ModelPath ".\models\qwen4-35b-a3b\Qwen4-35B-A3B-v2.xdna" `
+  -DflashPath ".\models\qwen4-35b-a3b\Qwen4-DFlash2.xdna" `
+  -EngramPath ".\models\qwen4-35b-a3b\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 ```
-
-The script writes a self-contained **`halo_report_*.txt`** ready to paste into [`docs/measurements.md`](docs/measurements.md). Optional objective quality check: `python eval_quality.py --url http://127.0.0.1:8080`.
 
 ---
 
-## Quick Start (Full OpenAI HTTP/SSE Server)
+## Environment Variables
 
-**Option A (Pre-built `.xdna v2`, private beta):**
-```bash
-hf download hutubros-lab/Qwen4-35B-A3B-XDNA2 --local-dir ./models/qwen4-35b-a3b
-```
-
-**Option B (1-step local forge from `Q8_0` GGUF — zero `Q4_K_M` double-quantization):**
-```powershell
-# Produces 21.07 GB Qwen4-35B-A3B-v2.xdna (with built-in 8-bit blk.40 MTP) + 411 MB Qwen4-DFlash2.xdna:
-xdna-forge.exe quantize Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf Qwen4-35B-A3B-v2.xdna
-xdna-forge.exe quantize-dflash C:\path\to\Qwen4-35B-A3B-Dflash2 Qwen4-DFlash2.xdna
-```
-
-```bash
-cp recipe.conf.example recipe.conf
-# Edit recipe.conf with your local paths
-
-./start.sh       # Background start + waits for /health (or .\start.ps1 on PowerShell)
-./status.sh      # Health + recent logs
-./stop.sh        # Clean stop — 0% residual RAM/CPU (or .\stop.ps1)
-
-# Objective quality + live Python + 4K needle + C4 parity gate:
-python3 tools/eval_quality.py --url http://127.0.0.1:8080
-
-# Single-stream & multi-client (c = 1, 2, 4, 8) OpenAI SSE benchmarks:
-python3 tools/bench.py --concurrency 1,2,4,8 --tokens 128 --reps 2
-```
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` / `HOST` | `8080` / `0.0.0.0` | OpenAI HTTP/SSE bind port and host |
+| `MODEL_DIR` | `./models/qwen4-35b-a3b` | Local directory for `.xdna` and Engram files |
+| `HF_REPO` | `hutubros-lab/Qwen4-35B-A3B-XDNA2` | Hugging Face repo for `.xdna` weights |
+| `ENGRAM_HF_REPO` | `unsloth/Qwen4-35B-A3B-GGUF` | Upstream Hugging Face repo for `Q8_0` Engram |
+| `AUTO_DOWNLOAD` | `1` | Auto-download TriHelix + weights (`0` to disable) |
+| `ENGRAM` / `DFLASH` | `1` / `1` | Enable `Q8_0` Engram (`1`/`0`) and `DFlash2 B=8` (`1`/`0`) |
+| `VK_PREFILL` | `1` | Tri-Engine Radeon 8060S Vulkan prefill (`0` for strict `0%` GPU always) |
+| `GATHER_EARLY` | `1` | Async Win32 `PrefetchVirtualMemory` Engram prefetch before Layer 0 |
+| `THINK` / `CTX` / `THREADS` | `0` / `131072` / `24` | Thinking mode, context length, and Zen 5 thread count |
 
 ## License & Credits
 
-Recipe scripts and docs are MIT — see [LICENSE](LICENSE). Base model weights (`Qwen/Qwen4-35B-A3B`) and drafter weights (`RadixArk/Qwen4-35B-A3B-Dflash2`) are Apache-2.0.
-
----
-
-## Format & Converter FAQ (`xdna-forge` & Engram)
-
-- **Why is the Engram file still `.gguf_file`?**
-  The `20.27 GB` `Qwen4-35B-A3B-engram-Q8_0.gguf_file` is a host-RAM `mmap` dictionary, not an NPU matrix weight. For each token, `zig-xdna` hashes the last 2–3 tokens and gathers 16 rows (`~2.2 KB` total) via `ZIG_XDNA_GATHER_EARLY=1` async `PrefetchVirtualMemory`. Keeping it in `Q8_0` GGUF avoids duplicating 20 GB and lets users reuse the upstream file untouched.
-- **How does `xdna-forge` convert weights?**
-  `xdna-forge` streams one layer at a time (`~1 GB` peak RAM) into a `4096B`-aligned `.xdna v2` file with embedded tokenizer and `FNV-1a` checksum: VIP Dense QKV/Out & `blk.40` MTP become 8-bit `Dual8` (`Hi4+Lo4`), the Router stays `F32`, Shared Expert & 248K LM Head stay `Planar Q8`, and the 256 routed experts are `WHT-128` rotated + MSE-optimal 4-bit IRON packed.
-- **Supported input formats:**
-  - `xdna-forge quantize`: GGUF (`F32`, `F16`, `BF16`, `Q8_0`, `Q4_K`, `Q5_K`, `Q6_K`, `IQ4_NL`, `IQ4_XS`). We use 1-step `Q8_0` GGUF (`35.6 GB` shard 1) because `Q8_0` has higher mantissa precision than FP8 E4M3 and half the download size of `BF16`.
-  - `xdna-forge quantize-dflash`: HF `BF16` `.safetensors` directory.
-  - `xdna-forge quantize-hgn-drafter`: `HGN1` v2 `.hgn` drafter.
+Recipe scripts and docs are MIT — see [LICENSE](LICENSE). Powered by [**TriHelix**](https://github.com/Mikehutu/trihelix) (MIT). Base model weights (`Qwen/Qwen4-35B-A3B`) and drafter weights (`RadixArk/Qwen4-35B-A3B-Dflash2`) are Apache-2.0.

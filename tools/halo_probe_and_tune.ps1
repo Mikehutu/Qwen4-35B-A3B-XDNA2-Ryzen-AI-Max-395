@@ -1,12 +1,12 @@
-﻿# Closed-Beta Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB)
+﻿# Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB · TriHelix v1.0.0)
 # Zero Python / SDK / compiler install required!
 #
 # Usage:
 #   Stage 1 (30 seconds, ZERO model download):
-#     .\halo_probe_and_tune.ps1
+#     .\tools\halo_probe_and_tune.ps1
 #
-#   Stage 2 (Full Qwen4-35B-A3B TriHelix v2 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
-#     .\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" -DflashPath "C:\models\Qwen4-35B-A3B-Dflash2" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+#   Stage 2 (Full Qwen4-35B-A3B TriHelix v1.0.0 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
+#     .\tools\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-v2.xdna" -DflashPath "C:\models\Qwen4-DFlash2.xdna" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 
 param(
     [string]$ModelPath = "",
@@ -34,17 +34,34 @@ function Run-Logged($exe, $argList) {
     & $exe @argList 2>&1 | Tee-Object -FilePath $Report -Append
 }
 
-# Locate binaries (works both inside standalone beta zip and inside repo tools/)
-$EngineExe = Join-Path $BinDir "trihelix-bench.exe"
-if (-not (Test-Path $EngineExe)) { $EngineExe = Join-Path $BinDir "zig-xdna.exe" }
-$ForgeExe = Join-Path $BinDir "trihelix-forge.exe"
-if (-not (Test-Path $ForgeExe)) { $ForgeExe = Join-Path $BinDir "xdna-forge.exe" }
+# Locate binaries (works from repo root .\bin\ after .\start.ps1 or standalone $BinDir)
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$EngineExe = ""
+foreach ($cand in @(
+    (Join-Path $RepoRoot "bin\trihelix.exe"),
+    (Join-Path $BinDir "trihelix.exe"),
+    (Join-Path $BinDir "trihelix-bench.exe"),
+    (Join-Path $BinDir "zig-xdna.exe")
+)) {
+    if (Test-Path $cand) { $EngineExe = $cand; break }
+}
+$ForgeExe = ""
+foreach ($cand in @(
+    (Join-Path $RepoRoot "bin\trihelix-forge.exe"),
+    (Join-Path $BinDir "trihelix-forge.exe"),
+    (Join-Path $BinDir "xdna-forge.exe")
+)) {
+    if (Test-Path $cand) { $ForgeExe = $cand; break }
+}
 
-$HrxDll = Join-Path $BinDir "hrx.dll"
+$HrxDll = Join-Path $RepoRoot "bin\hrx.dll"
+if (-not (Test-Path $HrxDll)) { $HrxDll = Join-Path $BinDir "hrx.dll" }
 if (Test-Path $HrxDll) { $env:HRX_DLL = $HrxDll }
 
-$B4Dir = Join-Path $BinDir "kernels\build-univ-b4"
-$B16Dir = Join-Path $BinDir "kernels\build-univ-b16"
+$B4Dir = Join-Path $RepoRoot "kernels\build-univ-b4"
+if (-not (Test-Path $B4Dir)) { $B4Dir = Join-Path $BinDir "kernels\build-univ-b4" }
+$B16Dir = Join-Path $RepoRoot "kernels\build-univ-b16"
+if (-not (Test-Path $B16Dir)) { $B16Dir = Join-Path $BinDir "kernels\build-univ-b16" }
 if (Test-Path $B16Dir) { $env:ZIG_XDNA_UNIV_B16_DIR = $B16Dir }
 
 Log-Section "0. SYSTEM HARDWARE & WINDOWS ENVIRONMENT"

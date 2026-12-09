@@ -10,7 +10,7 @@ PORT="8080"
 if [[ -f "$CONF_FILE" ]]; then
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%$'\r'}"
-        [[ "$line" =~ ^ZIG_XDNA_PORT= ]] && PORT="${line#*=}"
+        [[ "$line" =~ ^(PORT|TRIHELIX_PORT|ZIG_XDNA_PORT)= ]] && PORT="${line#*=}"
     done < "$CONF_FILE"
 fi
 
@@ -18,7 +18,7 @@ WIN_HOST="$(ip route show default | awk '{print $3; exit}')"
 FOUND=0
 for candidate in "127.0.0.1" "$WIN_HOST"; do
     [[ -z "$candidate" ]] && continue
-    if HEALTH="$(curl -fsS -m 2 "http://${candidate}:${PORT}/health" 2>/dev/null)" && [[ "$HEALTH" == *'"zig-xdna"'* ]]; then
+    if HEALTH="$(curl -fsS -m 2 "http://${candidate}:${PORT}/health" 2>/dev/null)" && [[ "$HEALTH" == *'"trihelix"'* || "$HEALTH" == *'"zig-xdna"'* ]]; then
         echo "[recipe] RUNNING at http://${candidate}:${PORT}/v1"
         echo "[recipe] Health  : ${HEALTH}"
         FOUND=1

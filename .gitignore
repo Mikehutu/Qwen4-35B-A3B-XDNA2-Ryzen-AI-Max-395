@@ -12,3 +12,7 @@ halo_report*.txt
 __pycache__/
 *.pyc
 dist/
+bin/
+kernels/
+models/
+*.part

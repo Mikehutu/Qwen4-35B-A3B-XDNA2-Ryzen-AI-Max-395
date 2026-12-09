@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible OpenAI SSE & Multi-Client Concurrency Benchmark for Qwen4-35B-A3B on zig-xdna.
+"""Reproducible OpenAI SSE & Multi-Client Concurrency Benchmark for Qwen4-35B-A3B on TriHelix.
 
 Uses only Python stdlib. Supports:
   1. Single-stream 3-rep long-prompt TTFT + decode benchmark (default):
@@ -46,7 +46,7 @@ def resolve_url(url: str) -> str:
         with urllib.request.urlopen(f"{url.rstrip('/')}/health", timeout=1.5) as r:
             if r.status == 200:
                 info = json.loads(r.read().decode("utf-8", errors="replace"))
-                if info.get("engine") == "zig-xdna":
+                if info.get("engine") in ("trihelix", "zig-xdna"):
                     return url.rstrip("/")
     except Exception:
         pass
@@ -63,7 +63,7 @@ def resolve_url(url: str) -> str:
                 with urllib.request.urlopen(f"{alt}/health", timeout=1.5) as r:
                     if r.status == 200:
                         info = json.loads(r.read().decode("utf-8", errors="replace"))
-                        if info.get("engine") == "zig-xdna":
+                        if info.get("engine") in ("trihelix", "zig-xdna"):
                             return alt
         except Exception:
             pass
@@ -239,8 +239,8 @@ def run_concurrency_sweep(base_url: str, model: str, levels: list[int], max_toke
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Benchmark Qwen4-35B-A3B zig-xdna OpenAI server.")
-    ap.add_argument("--url", default="http://127.0.0.1:8080", help="zig-xdna base URL")
+    ap = argparse.ArgumentParser(description="Benchmark Qwen4-35B-A3B TriHelix OpenAI server.")
+    ap.add_argument("--url", default="http://127.0.0.1:8080", help="TriHelix base URL")
     ap.add_argument("--model", default="qwen4-35b-a3b", help="Model ID")
     ap.add_argument("--reps", type=int, default=3, help="Number of timed repetitions")
     ap.add_argument("--tokens", type=int, default=128, help="max_tokens per request")
