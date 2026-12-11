@@ -39,6 +39,8 @@ Powered by [**TriHelix v1.0.0**](https://github.com/Mikehutu/trihelix) (`triheli
 
 ## Why Strix Halo Matters (Plain English + Technicals)
 
+**Who this recipe is for:** Developers and local-AI builders on **AMD Ryzen AI Max+ 395 (Strix Halo, `128 GB` LPDDR5X-8000, Windows 11)** who want `128K` context windows, `~85 GB` of free RAM, and `0%`-GPU decode so the 40-CU Radeon 8060S stays free for graphics, games, or parallel workloads.
+
 Strix Halo (`128 GB` LPDDR5X-8000, `256 GB/s`) gives you both huge memory headroom and `2.86×` the memory bandwidth of HX 370. After loading the `21.07 GB` `.xdna v2` model, `411 MB` `DFlash2` drafter, and `20.27 GB` `Q8_0` Engram, you still have **~85 GB** free — enough for a `128K` context window while keeping the `40-CU` Radeon 8060S at **`0%` GPU** during token generation.
 
 - **1-Step `Q8_0 -> .xdna v2` (Halves Size, Keeps Quality):** Shrinks `~37 GB` `Q8_0` to **`21.07 GB`** in one pass (`Mean KL = 0.027559 nats`, `95.42%` Top-1) using four precision tiers: exact `F32` MoE routers, 8-bit `Dual8` (`Hi4+Lo4`, `cos = 0.999984`) dense `QKV`/`Out`/MTP, `Planar Q8_BF16` shared experts & `248K` LM head, and `WHT-128` rotated Group-32 MSE `IRON INT4` routed experts.
