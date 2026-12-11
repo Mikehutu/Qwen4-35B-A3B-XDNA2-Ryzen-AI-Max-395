@@ -41,9 +41,12 @@ Powered by [**TriHelix v1.0.0**](https://github.com/Mikehutu/trihelix) (`triheli
 
 Strix Halo (`128 GB` LPDDR5X-8000, `256 GB/s`) gives you both huge memory headroom and `2.86×` the memory bandwidth of HX 370. After loading the `21.07 GB` `.xdna v2` model, `411 MB` `DFlash2` drafter, and `20.27 GB` `Q8_0` Engram, you still have **~85 GB** free — enough for a `128K` context window while keeping the `40-CU` Radeon 8060S at **`0%` GPU** during token generation.
 
-| Platform | Unified Memory | Quality Gate (`eval-kl`) | Prefill | Solo `DFlash2 B=8` (`c=1`, `0%` GPU) | 4-Agent Batch (`c=4`, `0%` GPU) |
+- **1-Step `Q8_0 -> .xdna v2` (Halves Size, Keeps Quality):** Shrinks `~37 GB` `Q8_0` to **`21.07 GB`** in one pass (`Mean KL = 0.027559 nats`, `95.42%` Top-1) using four precision tiers: exact `F32` MoE routers, 8-bit `Dual8` (`Hi4+Lo4`, `cos = 0.999984`) dense `QKV`/`Out`/MTP, `Planar Q8_BF16` shared experts & `248K` LM head, and `WHT-128` rotated Group-32 MSE `IRON INT4` routed experts.
+- **Vulkan Flash-Attention + Hybrid Prefill (`8060S` + `Zen 5`):** Long prompts run packed `f16vec4` causal flash-attention on the iGPU (`ZIG_XDNA_VK_ATTN_PCT=80`) while Zen 5 AVX-512 computes the remaining 20% of tokens in parallel. On the 16-CU HX 370 sibling, this boosted 16K prefill from `116.3 tok/s` (CPU) to **`208.6 tok/s`** (`+79.4%`, `3.35×` faster `GDN+Attn`) and 24.5K prefill to **`120.2 tok/s`** — Strix Halo's 40-CU Radeon 8060S + `256 GB/s` bus is expected to scale much higher once verified on silicon.
+
+| Platform | Unified Memory | Quality Gate (`eval-kl`) | Prefill (`pp1635` / `16K` / `24.5K`) | Solo `DFlash2 B=8` (`c=1`, `0%` GPU) | 4-Agent Batch (`c=4`, `0%` GPU) |
 |---|---|---|---:|---:|---:|
-| **Ryzen AI 9 HX 370** *(Measured — [`HX370 Recipe`](https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-HX370))* | 96 GB DDR5-5600 (`89.6 GB/s`) | **`0.027559` nats KLD · `95.42%` Top-1 · `17/21` Hard Eval** | **`194.4–224.5 tok/s`** | **`28.35 tok/s` med (`44.74` peak)** | **`38.47 tok/s` med (`63.20` burst)** |
+| **Ryzen AI 9 HX 370** *(Measured — [`HX370 Recipe`](https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-HX370))* | 96 GB DDR5-5600 (`89.6 GB/s`) | **`0.027559` nats KLD · `95.42%` Top-1 · `17/21` Hard Eval** | **`224.5` / `208.6` / `120.2 tok/s`** | **`28.35 tok/s` med (`44.74` peak)** | **`38.47 tok/s` med (`63.20` burst)** |
 | **Ryzen AI Max+ 395** *(Strix Halo 128 GB — Experimental)* | **128 GB LPDDR5X-8000 (`256 GB/s`)** | **Identical `.xdna` v2 (`0.027559` nats KLD)** | *Pending silicon report* | *Pending silicon report* | *Pending silicon report* |
 
 ---
@@ -78,6 +81,7 @@ Requires **Windows 11**, **AMD NPU (MCDM) driver**, and **Microsoft Visual C++ 2
 | `AUTO_DOWNLOAD` | `1` | Auto-download TriHelix + weights (`0` to disable) |
 | `ENGRAM` / `DFLASH` | `1` / `1` | Enable `Q8_0` Engram (`1`/`0`) and `DFlash2 B=8` (`1`/`0`) |
 | `VK_PREFILL` | `1` | Radeon 8060S Vulkan prefill (`0` for strict `0%` GPU always) |
+| `ZIG_XDNA_VK_ATTN` / `ZIG_XDNA_VK_ATTN_PCT` | `1` / `80` | Vulkan flash-attention mode (`0`=off, `1`=auto) and GPU token share (`%`, remainder overlaps on Zen 5) |
 | `GATHER_EARLY` | `1` | Async Win32 `PrefetchVirtualMemory` Engram prefetch before Layer 0 |
 | `THINK` / `CTX` / `THREADS` | `0` / `131072` / `24` | Thinking mode, context length, and Zen 5 thread count |
 
