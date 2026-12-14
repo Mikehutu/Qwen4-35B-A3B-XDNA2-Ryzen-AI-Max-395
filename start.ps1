@@ -1,4 +1,4 @@
-﻿# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.0).
+﻿# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.1).
 # Zero-config: env vars override optional recipe.conf; auto-downloads TriHelix + kernels
 # and missing .xdna weights from Hugging Face (no Python required).
 # Usage: .\start.ps1 [-Foreground]
@@ -44,7 +44,7 @@ $HfRepo = Get-Cfg @("HF_REPO") "hutubros-lab/Qwen4-35B-A3B-XDNA2"
 $EngramHfRepo = Get-Cfg @("ENGRAM_HF_REPO") "unsloth/Qwen4-35B-A3B-GGUF"
 $EngramHfFile = Get-Cfg @("ENGRAM_HF_FILE") "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 $AutoDownload = Get-Cfg @("AUTO_DOWNLOAD") "1"
-$ReleaseUrl = Get-Cfg @("TRIHELIX_RELEASE_URL") "https://github.com/Mikehutu/trihelix/releases/download/v1.0.0/trihelix-win-x64.zip"
+$ReleaseUrl = Get-Cfg @("TRIHELIX_RELEASE_URL") "https://github.com/Mikehutu/trihelix/releases/download/v1.0.1/trihelix-win-x64.zip"
 $UseEngram = Get-Cfg @("ENGRAM") "1"
 $UseDflash = Get-Cfg @("DFLASH") "1"
 

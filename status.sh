@@ -14,7 +14,10 @@ if [[ -f "$CONF_FILE" ]]; then
     done < "$CONF_FILE"
 fi
 
-WIN_HOST="$(ip route show default | awk '{print $3; exit}')"
+WIN_HOST=""
+if grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; then
+    WIN_HOST="$(ip route show default 2>/dev/null | awk '{print $3; exit}' || true)"
+fi
 FOUND=0
 for candidate in "127.0.0.1" "$WIN_HOST"; do
     [[ -z "$candidate" ]] && continue

@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.0).
+# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.1).
+# Supports both native Linux x86_64 (`amdxdna` + `libhrx.so`) and WSL2 (`trihelix.exe` + `hrx.dll`).
 # Zero-config: env vars override optional recipe.conf; auto-downloads TriHelix + kernels
 # and missing .xdna weights from Hugging Face (no Python required).
 # Usage: ./start.sh [--fg] | PORT=8080 THINK=0 ./start.sh
 set -euo pipefail
+
+IS_WSL=0
+if grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null && command -v wslpath >/dev/null 2>&1; then
+    IS_WSL=1
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF_FILE="${REPO_ROOT}/recipe.conf"
@@ -97,12 +103,25 @@ export ZIG_XDNA_THINK_AS_CONTENT="${ZIG_XDNA_THINK_AS_CONTENT:-1}"
 export ZIG_XDNA_LIVE_LOG="${ZIG_XDNA_LIVE_LOG:-1}"
 export ZIG_XDNA_SUFFIX_DRAFT="${ZIG_XDNA_SUFFIX_DRAFT:-1}"
 
-if [[ -d "/mnt/c/Windows/System32" && ! -f "/mnt/c/Windows/System32/vcruntime140_1.dll" ]]; then
-    echo "[recipe] WARNING: Missing C:\\Windows\\System32\\vcruntime140_1.dll (required by hrx.dll)." >&2
-    echo "[recipe] Install with: powershell.exe -Command \"winget install -e --id Microsoft.VCRedist.2015+.x64\"" >&2
+if [[ "$IS_WSL" == "1" ]]; then
+    if [[ -d "/mnt/c/Windows/System32" && ! -f "/mnt/c/Windows/System32/vcruntime140_1.dll" ]]; then
+        echo "[recipe] WARNING: Missing C:\\Windows\\System32\\vcruntime140_1.dll (required by hrx.dll)." >&2
+        echo "[recipe] Install with: powershell.exe -Command \"winget install -e --id Microsoft.VCRedist.2015+.x64\"" >&2
+    fi
+else
+    if [[ ! -e /dev/accel/accel0 ]]; then
+        echo "[recipe] WARNING: /dev/accel/accel0 not found (Linux amdxdna NPU device missing)." >&2
+        if grep -q 'amd_iommu=off' /proc/cmdline 2>/dev/null; then
+            echo "[recipe] CAUSE  : Kernel cmdline contains amd_iommu=off. Linux amdxdna requires IOMMU enabled (e.g., amd_iommu=pt)." >&2
+        fi
+    fi
+    ulimit -l unlimited 2>/dev/null || true
 fi
 
-WIN_HOST="$(ip route show default | awk '{print $3; exit}')"
+WIN_HOST=""
+if [[ "$IS_WSL" == "1" ]]; then
+    WIN_HOST="$(ip route show default 2>/dev/null | awk '{print $3; exit}')"
+fi
 for candidate in "127.0.0.1" "$WIN_HOST"; do
     [[ -z "$candidate" ]] && continue
     if HEALTH="$(curl -fsS -m 1 "http://${candidate}:${PORT}/health" 2>/dev/null)" && [[ "$HEALTH" == *'"trihelix"'* || "$HEALTH" == *'"zig-xdna"'* ]]; then
@@ -114,7 +133,9 @@ done
 
 to_win() {
     local p="$1"
-    if [[ "$p" =~ ^[A-Za-z]:\\ || "$p" == "none" ]]; then
+    if [[ "$IS_WSL" != "1" || "$p" == "none" ]]; then
+        echo "$p"
+    elif [[ "$p" =~ ^[A-Za-z]:\\ ]]; then
         echo "$p"
     else
         wslpath -w "$p"
@@ -123,41 +144,62 @@ to_win() {
 
 to_unix() {
     local p="$1"
-    if [[ "$p" =~ ^[A-Za-z]:\\ ]]; then
+    if [[ "$IS_WSL" == "1" && "$p" =~ ^[A-Za-z]:\\ ]]; then
         wslpath -u "$p"
     else
         echo "$p"
     fi
 }
 
-TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.0/trihelix-win-x64.zip}"
-if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
-    for cand in "${REPO_ROOT}/bin/trihelix.exe" "${REPO_ROOT}/bin/zig-xdna.exe" "${TRIHELIX_HOME:-}/bin/trihelix.exe" "${TRIHELIX_HOME:-}/bin/zig-xdna.exe"; do
-        [[ -n "$cand" && -f "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
-    done
+if [[ "$IS_WSL" == "1" ]]; then
+    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.1/trihelix-win-x64.zip}"
+    if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
+        for cand in "${REPO_ROOT}/bin/trihelix.exe" "${REPO_ROOT}/bin/zig-xdna.exe" "${TRIHELIX_HOME:-}/bin/trihelix.exe" "${TRIHELIX_HOME:-}/bin/zig-xdna.exe"; do
+            [[ -n "$cand" && -f "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
+        done
+    fi
+else
+    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.1/trihelix-linux-x64.tar.gz}"
+    if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
+        for cand in "${REPO_ROOT}/bin/trihelix" "${TRIHELIX_HOME:-}/bin/trihelix"; do
+            [[ -n "$cand" && -x "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
+        done
+    fi
 fi
 NEED_BUNDLE=0
 [[ -z "${ZIG_XDNA_EXE:-}" ]] && NEED_BUNDLE=1
 [[ -z "${ZIG_XDNA_UNIV_B4_DIR:-}" && ! -f "${REPO_ROOT}/kernels/build-univ-b4/universal_int4_b4.xclbin" ]] && NEED_BUNDLE=1
 
 if [[ "$NEED_BUNDLE" == "1" && "$AUTO_DOWNLOAD" == "1" ]]; then
-    echo "[recipe] Downloading TriHelix v1.0.0 runtime + XDNA 2 kernels from ${TRIHELIX_RELEASE_URL}..."
+    echo "[recipe] Downloading TriHelix v1.0.1 runtime + XDNA 2 kernels from ${TRIHELIX_RELEASE_URL}..."
     mkdir -p "${REPO_ROOT}/bin" "${REPO_ROOT}/kernels"
-    TMP_ZIP="/tmp/trihelix-bundle-$$.zip"
-    if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
-        curl -fL --progress-bar -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN}}" "$TRIHELIX_RELEASE_URL" -o "$TMP_ZIP"
+    if [[ "$IS_WSL" == "1" ]]; then
+        TMP_ZIP="/tmp/trihelix-bundle-$$.zip"
+        if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
+            curl -fL --progress-bar -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN}}" "$TRIHELIX_RELEASE_URL" -o "$TMP_ZIP"
+        else
+            curl -fL --progress-bar "$TRIHELIX_RELEASE_URL" -o "$TMP_ZIP"
+        fi
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -qo "$TMP_ZIP" -d "${REPO_ROOT}"
+        else
+            python3 -m zipfile -e "$TMP_ZIP" "${REPO_ROOT}"
+        fi
+        rm -f "$TMP_ZIP"
+        for cand in "${REPO_ROOT}/bin/trihelix.exe" "${REPO_ROOT}/bin/zig-xdna.exe"; do
+            [[ -f "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
+        done
     else
-        curl -fL --progress-bar "$TRIHELIX_RELEASE_URL" -o "$TMP_ZIP"
+        TMP_TGZ="/tmp/trihelix-bundle-$$.tar.gz"
+        if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
+            curl -fL --progress-bar -H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN}}" "$TRIHELIX_RELEASE_URL" -o "$TMP_TGZ"
+        else
+            curl -fL --progress-bar "$TRIHELIX_RELEASE_URL" -o "$TMP_TGZ"
+        fi
+        tar -xzf "$TMP_TGZ" -C "${REPO_ROOT}"
+        rm -f "$TMP_TGZ"
+        [[ -x "${REPO_ROOT}/bin/trihelix" ]] && ZIG_XDNA_EXE="${REPO_ROOT}/bin/trihelix"
     fi
-    if command -v unzip >/dev/null 2>&1; then
-        unzip -qo "$TMP_ZIP" -d "${REPO_ROOT}"
-    else
-        python3 -m zipfile -e "$TMP_ZIP" "${REPO_ROOT}"
-    fi
-    rm -f "$TMP_ZIP"
-    for cand in "${REPO_ROOT}/bin/trihelix.exe" "${REPO_ROOT}/bin/zig-xdna.exe"; do
-        [[ -f "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
-    done
 fi
 if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
     echo "ERROR: Engine binary not found. Set TRIHELIX_BIN or re-run with AUTO_DOWNLOAD=1." >&2
@@ -165,8 +207,14 @@ if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
 fi
 EXE_LINUX="$(to_unix "$ZIG_XDNA_EXE")"
 
-if [[ -z "${HRX_DLL:-}" && -f "${REPO_ROOT}/bin/hrx.dll" ]]; then
-    export HRX_DLL="$(to_win "${REPO_ROOT}/bin/hrx.dll")"
+if [[ "$IS_WSL" == "1" ]]; then
+    if [[ -z "${HRX_DLL:-}" && -f "${REPO_ROOT}/bin/hrx.dll" ]]; then
+        export HRX_DLL="$(to_win "${REPO_ROOT}/bin/hrx.dll")"
+    fi
+else
+    if [[ -z "${HRX_LIB:-}" && -f "${REPO_ROOT}/lib/libhrx.so" ]]; then
+        export HRX_LIB="${REPO_ROOT}/lib/libhrx.so"
+    fi
 fi
 if [[ -z "${ZIG_XDNA_UNIV_B4_DIR:-}" && -d "${REPO_ROOT}/kernels/build-univ-b4" ]]; then
     export ZIG_XDNA_UNIV_B4_DIR="$(to_win "${REPO_ROOT}/kernels/build-univ-b4")"
@@ -181,9 +229,15 @@ MODEL_UNIX="$(to_unix "$MODEL_FILE")"
 if [[ ! -f "$MODEL_UNIX" && -n "${QWEN4_GGUF:-}" ]]; then
     GGUF_UNIX="$(to_unix "$QWEN4_GGUF")"
     FORGE_BIN=""
-    for fc in "${REPO_ROOT}/bin/trihelix-forge.exe" "${REPO_ROOT}/bin/xdna-forge.exe" "$(dirname "$EXE_LINUX")/trihelix-forge.exe"; do
-        [[ -f "$fc" ]] && { FORGE_BIN="$fc"; break; }
-    done
+    if [[ "$IS_WSL" == "1" ]]; then
+        for fc in "${REPO_ROOT}/bin/trihelix-forge.exe" "${REPO_ROOT}/bin/xdna-forge.exe" "$(dirname "$EXE_LINUX")/trihelix-forge.exe"; do
+            [[ -f "$fc" ]] && { FORGE_BIN="$fc"; break; }
+        done
+    else
+        for fc in "${REPO_ROOT}/bin/trihelix-forge" "$(dirname "$EXE_LINUX")/trihelix-forge"; do
+            [[ -x "$fc" ]] && { FORGE_BIN="$fc"; break; }
+        done
+    fi
     if [[ -f "$GGUF_UNIX" && -n "$FORGE_BIN" ]]; then
         mkdir -p "$(dirname "$MODEL_UNIX")"
         echo "[recipe] Auto-forging ${MODEL_UNIX} from ${GGUF_UNIX}..."
@@ -281,7 +335,7 @@ if [[ "$FG_MODE" == "1" ]]; then
     exec "$EXE_LINUX" serve "$UNIV_B4_ARG" "$MODEL_WIN" "$ENGRAM_WIN" "$PORT" "$HOST"
 fi
 
-echo "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.0) on ${HOST}:${PORT} (log: ${LOG_FILE})..."
+echo "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.1) on ${HOST}:${PORT} (log: ${LOG_FILE})..."
 nohup "$EXE_LINUX" serve "$UNIV_B4_ARG" "$MODEL_WIN" "$ENGRAM_WIN" "$PORT" "$HOST" > "${LOG_FILE}" 2>&1 < /dev/null &
 echo $! > "${PID_FILE}"
 

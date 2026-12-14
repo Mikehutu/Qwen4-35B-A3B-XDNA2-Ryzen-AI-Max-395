@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cleanly stop trihelix.exe (or legacy zig-xdna.exe) and release all RAM/CPU (0% residual usage).
+# Cleanly stop trihelix (Linux) or trihelix.exe (WSL2/Windows) and release all RAM/CPU (0% residual usage).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,6 +9,7 @@ if [[ -f "$PID_FILE" ]]; then
     PID="$(cat "$PID_FILE" 2>/dev/null || true)"
     if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
         kill "$PID" 2>/dev/null || true
+        echo "[recipe] Stopped trihelix (PID ${PID})."
     fi
     rm -f "$PID_FILE"
 fi
