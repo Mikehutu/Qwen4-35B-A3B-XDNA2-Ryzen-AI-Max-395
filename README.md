@@ -1,13 +1,13 @@
-<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v1.0.1)</h1>
+<h1 align="center">Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v1.0.3)</h1>
 
 <p align="center">
   <sub><strong>Experimental — Seeking Max+ 395 NPU Silicon Validation</strong> · Windows 11 &amp; Native Linux x64 · 1-Step <code>Q8_0 -> .xdna v2</code> (<code>0.0276</code> nats KL · <code>95.42%</code> Top-1) · <code>RadixArk DFlash2 B=8</code> XDNA 2 NPU Decode · <code>0%</code> GPU Decode · <code>128K</code> Context</sub>
 </p>
 
 > [!NOTE]
-> **Status: Experimental (Seeking Strix Halo NPU Hardware Reports).** This recipe uses the verified `TriHelix v1.0.1` `.xdna v2` checkpoint (`0.027559 nats` KL, `95.42%` Top-1, `17/21` hard eval) with Strix Halo defaults (`24` threads, `128K` context, `40-CU` Radeon 8060S Vulkan prefill). XDNA 2 NPU decode has **not yet been verified on real Ryzen AI Max+ 395 silicon** — if you own a Max+ 395, run `.\tools\halo_probe_and_tune.ps1` (Windows) or `./tools/halo_probe_and_tune.sh` (native Linux) and share your report in [Issue #1](https://github.com/Mikehutu/trihelix/issues/1) or a new [Hardware Report](https://github.com/Mikehutu/trihelix/issues/new?template=hardware_report.md).
+> **Status: Experimental (Seeking Strix Halo NPU Hardware Reports).** This recipe uses the verified `TriHelix v1.0.3` `.xdna v2` checkpoint (`0.027559 nats` KL, `95.42%` Top-1, `17/21` hard eval) with Strix Halo defaults (`24` threads, `128K` context, `40-CU` Radeon 8060S Vulkan prefill). XDNA 2 NPU decode has **not yet been verified on real Ryzen AI Max+ 395 silicon** — if you own a Max+ 395, run `.\tools\halo_probe_and_tune.ps1` (Windows) or `./tools/halo_probe_and_tune.sh` (native Linux) and share your report in [Issue #1](https://github.com/Mikehutu/trihelix/issues/1) or a new [Hardware Report](https://github.com/Mikehutu/trihelix/issues/new?template=hardware_report.md).
 
-Powered by [**TriHelix v1.0.1**](https://github.com/Mikehutu/trihelix) (`trihelix` + `trihelix-forge`, Windows 11 & Linux x64).
+Powered by [**TriHelix v1.0.3**](https://github.com/Mikehutu/trihelix) (`trihelix` + `trihelix-forge`, Windows 11 & Linux x64).
 
 ---
 
@@ -19,7 +19,7 @@ Powered by [**TriHelix v1.0.1**](https://github.com/Mikehutu/trihelix) (`triheli
    cd Qwen4-35B-A3B-XDNA2-Ryzen-AI-Max-395
    ./start.sh               # native Linux x64 or WSL2 (use .\start.ps1 on Windows PowerShell)
    ```
-   The script detects your OS, downloads the right `TriHelix v1.0.1` bundle (`trihelix-linux-x64.tar.gz` on native Linux or `trihelix-win-x64.zip` on Windows/WSL2) plus XDNA 2 kernels, pulls `.xdna v2` weights from `hutubros-lab/Qwen4-35B-A3B-XDNA2` and `Qwen4-35B-A3B-engram-Q8_0.gguf_file` from `unsloth/Qwen4-35B-A3B-GGUF`, and opens `http://127.0.0.1:8080/v1`.
+   The script detects your OS, downloads the right `TriHelix v1.0.3` bundle (`trihelix-linux-x64.tar.gz` on native Linux or `trihelix-win-x64.zip` on Windows/WSL2) plus XDNA 2 kernels, pulls `.xdna v2` weights from `hutubros-lab/Qwen4-35B-A3B-XDNA2` and `Qwen4-35B-A3B-engram-Q8_0.gguf_file` from `unsloth/Qwen4-35B-A3B-GGUF`, and opens `http://127.0.0.1:8080/v1`.
 
 2. Test the live endpoint:
    ```bash
@@ -53,7 +53,7 @@ Strix Halo (`128 GB` LPDDR5X-8000, `256 GB/s`) gives you both huge memory headro
 |---|---|---|---:|---:|---:|---:|
 | **Ryzen AI 9 HX 370** *(Measured — [`HX370 Recipe`](https://github.com/Mikehutu/Qwen4-35B-A3B-XDNA2-Ryzen-AI-HX370))* | 96 GB DDR5-5600 · TriHelix NPU+CPU | `.xdna v2` (`0.0276` KL · `95.42%` Top-1) | `224.5` / `208.6` / `120.2` (`1.6K`/`16K`/`24.5K`) | **`28.35 tok/s`** (`44.74` peak) | **`38.47 tok/s`** (`c=4`) | **`0%`** |
 | **Ryzen AI Max+ 395** *(Community ROCm GPU Baseline — [Issue #1](https://github.com/Mikehutu/trihelix/issues/1))* | 128 GB LPDDR5X · `strix-llama` ROCm 10.0 `gfx1151` | `Q4_K_M` + `Q8_0` KV + MTP (`n_max=2`, `256K` ctx) | **`1,804–1,966 tok/s`** (`2K–64K`) | **`80.1 tok/s`** | **`98.1 tok/s`** (`c=2` agg) | **100% GPU** |
-| **Ryzen AI Max+ 395** *(TriHelix NPU — Experimental)* | 128 GB LPDDR5X · TriHelix NPU+CPU (`v1.0.1`) | `.xdna v2` (`0.0276` KL · `95.42%` Top-1) | *Pending silicon report* | *Pending silicon report* | *Pending silicon report* | **`0%`** |
+| **Ryzen AI Max+ 395** *(TriHelix NPU — Experimental)* | 128 GB LPDDR5X · TriHelix NPU+CPU (`v1.0.3`) | `.xdna v2` (`0.0276` KL · `95.42%` Top-1) | *Pending silicon report* | *Pending silicon report* | *Pending silicon report* | **`0%`** |
 
 ---
 
@@ -108,4 +108,4 @@ Strix Halo (`128 GB` LPDDR5X-8000, `256 GB/s`) gives you both huge memory headro
 
 ## License & Credits
 
-Recipe scripts and docs are MIT — see [LICENSE](LICENSE). Powered by [**TriHelix v1.0.1**](https://github.com/Mikehutu/trihelix) (MIT). Base model weights (`Qwen/Qwen4-35B-A3B`) and drafter weights (`RadixArk/Qwen4-35B-A3B-Dflash2`) are Apache-2.0.
+Recipe scripts and docs are MIT — see [LICENSE](LICENSE). Powered by [**TriHelix v1.0.3**](https://github.com/Mikehutu/trihelix) (MIT). Base model weights (`Qwen/Qwen4-35B-A3B`) and drafter weights (`RadixArk/Qwen4-35B-A3B-Dflash2`) are Apache-2.0.

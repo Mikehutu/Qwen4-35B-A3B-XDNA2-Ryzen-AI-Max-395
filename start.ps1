@@ -1,4 +1,4 @@
-﻿# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.1).
+﻿# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.3).
 # Zero-config: env vars override optional recipe.conf; auto-downloads TriHelix + kernels
 # and missing .xdna weights from Hugging Face (no Python required).
 # Usage: .\start.ps1 [-Foreground]
@@ -44,7 +44,7 @@ $HfRepo = Get-Cfg @("HF_REPO") "hutubros-lab/Qwen4-35B-A3B-XDNA2"
 $EngramHfRepo = Get-Cfg @("ENGRAM_HF_REPO") "unsloth/Qwen4-35B-A3B-GGUF"
 $EngramHfFile = Get-Cfg @("ENGRAM_HF_FILE") "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 $AutoDownload = Get-Cfg @("AUTO_DOWNLOAD") "1"
-$ReleaseUrl = Get-Cfg @("TRIHELIX_RELEASE_URL") "https://github.com/Mikehutu/trihelix/releases/download/v1.0.1/trihelix-win-x64.zip"
+$ReleaseUrl = Get-Cfg @("TRIHELIX_RELEASE_URL") "https://github.com/Mikehutu/trihelix/releases/download/v1.0.3/trihelix-win-x64.zip"
 $UseEngram = Get-Cfg @("ENGRAM") "1"
 $UseDflash = Get-Cfg @("DFLASH") "1"
 
@@ -121,7 +121,7 @@ if (-not $B4Dir -and (Test-Path (Join-Path $LocalB4 "universal_int4_b4.xclbin"))
 }
 
 if ((-not $Exe -or -not $B4Dir) -and $AutoDownload -eq "1") {
-    Write-Host "[recipe] Downloading TriHelix v1.0.0 runtime + XDNA 2 kernels from $ReleaseUrl..."
+    Write-Host "[recipe] Downloading TriHelix v1.0.3 runtime + XDNA 2 kernels from $ReleaseUrl..."
     $TmpZip = Join-Path $env:TEMP "trihelix-win-x64-$([guid]::NewGuid().ToString('N')).zip"
     try {
         $ghTok = Get-Cfg @("GH_TOKEN", "GITHUB_TOKEN") ""
@@ -261,7 +261,7 @@ if ($Foreground) {
     exit $LASTEXITCODE
 }
 
-Write-Host "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.0) on ${HostAddr}:${Port} (log: $LogFile)..."
+Write-Host "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.3) on ${HostAddr}:${Port} (log: $LogFile)..."
 $proc = Start-Process -FilePath $Exe `
     -ArgumentList "serve", "`"$($env:ZIG_XDNA_UNIV_B4_DIR)`"", "`"$ModelFile`"", "`"$Engram`"", $Port, $HostAddr `
     -WindowStyle Hidden `
