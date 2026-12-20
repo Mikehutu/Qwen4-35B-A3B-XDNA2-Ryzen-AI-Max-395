@@ -1,11 +1,11 @@
-﻿# Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB · TriHelix v1.0.3)
+﻿# Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB · TriHelix v1.0.5)
 # Zero Python / SDK / compiler install required!
 #
 # Usage:
 #   Stage 1 (30 seconds, ZERO model download):
 #     .\tools\halo_probe_and_tune.ps1
 #
-#   Stage 2 (Full Qwen4-35B-A3B TriHelix v1.0.3 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
+#   Stage 2 (Full Qwen4-35B-A3B TriHelix v1.0.5 auto-conversion + DFlash2 B=8 + thread/split + concurrency sweep):
 #     .\tools\halo_probe_and_tune.ps1 -ModelPath "C:\models\Qwen4-35B-A3B-v2.xdna" -DflashPath "C:\models\Qwen4-DFlash2.xdna" -EngramPath "C:\models\Qwen4-35B-A3B-engram-Q8_0.gguf_file"
 
 param(

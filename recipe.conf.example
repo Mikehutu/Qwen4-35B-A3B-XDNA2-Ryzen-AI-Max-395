@@ -1,4 +1,4 @@
-# Optional configuration for Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v1.0.3)
+# Optional configuration for Qwen4-35B-A3B on AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB UMA · TriHelix v1.0.5)
 # Caller environment variables (e.g. PORT=8081 ./start.sh) always take precedence over this file.
 # Copy this file to `recipe.conf` only if you need persistent custom paths. Never commit `recipe.conf`.
 

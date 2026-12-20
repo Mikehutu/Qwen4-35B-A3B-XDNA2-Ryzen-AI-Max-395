@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.3).
+# Start the Qwen4-35B-A3B XDNA 2 NPU OpenAI server for AMD Ryzen AI Max+ 395 (Strix Halo · TriHelix v1.0.5).
 # Supports both native Linux x86_64 (`amdxdna` + `libhrx.so`) and WSL2 (`trihelix.exe` + `hrx.dll`).
 # Zero-config: env vars override optional recipe.conf; auto-downloads TriHelix + kernels
 # and missing .xdna weights from Hugging Face (no Python required).
@@ -152,14 +152,14 @@ to_unix() {
 }
 
 if [[ "$IS_WSL" == "1" ]]; then
-    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.3/trihelix-win-x64.zip}"
+    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.5/trihelix-win-x64.zip}"
     if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
         for cand in "${REPO_ROOT}/bin/trihelix.exe" "${REPO_ROOT}/bin/zig-xdna.exe" "${TRIHELIX_HOME:-}/bin/trihelix.exe" "${TRIHELIX_HOME:-}/bin/zig-xdna.exe"; do
             [[ -n "$cand" && -f "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
         done
     fi
 else
-    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.3/trihelix-linux-x64.tar.gz}"
+    TRIHELIX_RELEASE_URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.5/trihelix-linux-x64.tar.gz}"
     if [[ -z "${ZIG_XDNA_EXE:-}" ]]; then
         for cand in "${REPO_ROOT}/bin/trihelix" "${TRIHELIX_HOME:-}/bin/trihelix"; do
             [[ -n "$cand" && -x "$cand" ]] && { ZIG_XDNA_EXE="$cand"; break; }
@@ -171,7 +171,7 @@ NEED_BUNDLE=0
 [[ -z "${ZIG_XDNA_UNIV_B4_DIR:-}" && ! -f "${REPO_ROOT}/kernels/build-univ-b4/universal_int4_b4.xclbin" ]] && NEED_BUNDLE=1
 
 if [[ "$NEED_BUNDLE" == "1" && "$AUTO_DOWNLOAD" == "1" ]]; then
-    echo "[recipe] Downloading TriHelix v1.0.3 runtime + XDNA 2 kernels from ${TRIHELIX_RELEASE_URL}..."
+    echo "[recipe] Downloading TriHelix v1.0.5 runtime + XDNA 2 kernels from ${TRIHELIX_RELEASE_URL}..."
     mkdir -p "${REPO_ROOT}/bin" "${REPO_ROOT}/kernels"
     if [[ "$IS_WSL" == "1" ]]; then
         TMP_ZIP="/tmp/trihelix-bundle-$$.zip"
@@ -335,7 +335,7 @@ if [[ "$FG_MODE" == "1" ]]; then
     exec "$EXE_LINUX" serve "$UNIV_B4_ARG" "$MODEL_WIN" "$ENGRAM_WIN" "$PORT" "$HOST"
 fi
 
-echo "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.3) on ${HOST}:${PORT} (log: ${LOG_FILE})..."
+echo "[recipe] Starting Qwen4-35B-A3B (Strix Halo / TriHelix v1.0.5) on ${HOST}:${PORT} (log: ${LOG_FILE})..."
 nohup "$EXE_LINUX" serve "$UNIV_B4_ARG" "$MODEL_WIN" "$ENGRAM_WIN" "$PORT" "$HOST" > "${LOG_FILE}" 2>&1 < /dev/null &
 echo $! > "${PID_FILE}"
 

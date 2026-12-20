@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Native Linux Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB · TriHelix v1.0.3)
+# Native Linux Silicon Probe & Auto-Tuner for AMD Ryzen AI Max+ 395 (Strix Halo · 128 GB · TriHelix v1.0.5)
 # Zero Python / SDK / compiler install required.
 #
 # Usage:
@@ -68,8 +68,8 @@ for cand in "${BIN_DIR}/trihelix" "${REPO_ROOT}/bin/trihelix" "$(command -v trih
 done
 
 if [[ -z "$ENGINE_BIN" ]]; then
-    URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.3/trihelix-linux-x64.tar.gz}"
-    echo "[probe] Downloading TriHelix v1.0.3 Linux bundle from ${URL}..."
+    URL="${TRIHELIX_RELEASE_URL:-https://github.com/Mikehutu/trihelix/releases/download/v1.0.5/trihelix-linux-x64.tar.gz}"
+    echo "[probe] Downloading TriHelix v1.0.5 Linux bundle from ${URL}..."
     TMP_TGZ="/tmp/trihelix-linux-$$.tar.gz"
     curl -fL --progress-bar "$URL" -o "$TMP_TGZ"
     tar -xzf "$TMP_TGZ" -C "$REPO_ROOT"
